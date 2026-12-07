@@ -5,6 +5,7 @@ import {
   StoreProfile,
   InventoryItem,
   Bill,
+  BillLine,
   Refill,
   Delivery,
   UdhaarEntry,
@@ -50,12 +51,12 @@ const seedInventory: InventoryItem[] = [
   { id: "i2", brand: "Pan-D", salt: "Pantoprazole + Domperidone", batch: "B389", rack: "A2", expiry: "2026-10-15", stock: 80, mrp: 154.0, ptr: 112.0, marginPct: 27 },
   { id: "i3", brand: "Telma 40", salt: "Telmisartan 40mg", batch: "B377", rack: "B1", expiry: "2027-01-20", stock: 60, mrp: 190.0, ptr: 138.0, marginPct: 27 },
   { id: "i4", brand: "Augmentin 625 Duo", salt: "Amoxycillin + Clavulanate 625", batch: "B402", rack: "B2", expiry: "2026-10-01", stock: 0, mrp: 223.0, ptr: 165.0, marginPct: 26 },
-  { id: "i5", brand: "Moxikind-CV 625", salt: "Amoxycillin + Clavulanate 625", batch: "B410", rack: "B3", expiry: "2026-11-05", stock: 35, mrp: 209.0, ptr: 154.0, marginPct: 26 },
-  { id: "i6", brand: "Clavam 625", salt: "Amoxycillin + Clavulanate 625", batch: "B415", rack: "B4", expiry: "2026-12-01", stock: 28, mrp: 219.0, ptr: 160.0, marginPct: 27 },
-  { id: "i7", brand: "Glycomet-GP 2", salt: "Glimepiride + Metformin", batch: "B360", rack: "C1", expiry: "2026-09-15", stock: 18, mrp: 165.0, ptr: 120.0, marginPct: 27 },
-  { id: "i8", brand: "Allegra 120", salt: "Fexofenadine 120mg", batch: "B395", rack: "C2", expiry: "2027-02-10", stock: 45, mrp: 218.0, ptr: 160.0, marginPct: 26 },
-  { id: "i9", brand: "Shelcal 500", salt: "Calcium + Vitamin D3", batch: "B388", rack: "C3", expiry: "2026-08-20", stock: 10, mrp: 132.0, ptr: 96.0, marginPct: 27 },
-  { id: "i10", brand: "Ecosprin 75", salt: "Aspirin 75mg", batch: "B370", rack: "D1", expiry: "2026-11-18", stock: 90, mrp: 6.5, ptr: 4.8, marginPct: 26 },
+  { id: "i5", brand: "Moxikind-CV 625", salt: "Amoxycillin + Clavulanate 625", batch: "B410", rack: "B3", expiry: "2026-12-05", stock: 35, mrp: 209.0, ptr: 154.0, marginPct: 26 },
+  { id: "i6", brand: "Clavam 625", salt: "Amoxycillin + Clavulanate 625", batch: "B415", rack: "B4", expiry: "2026-12-20", stock: 28, mrp: 219.0, ptr: 160.0, marginPct: 27 },
+  { id: "i7", brand: "Glycomet-GP 2", salt: "Glimepiride + Metformin", batch: "B360", rack: "C1", expiry: "2026-12-08", stock: 3, mrp: 165.0, ptr: 120.0, marginPct: 27 },
+  { id: "i8", brand: "Allegra 120", salt: "Fexofenadine 120mg", batch: "B395", rack: "C2", expiry: "2027-02-10", stock: 2, mrp: 218.0, ptr: 160.0, marginPct: 26 },
+  { id: "i9", brand: "Shelcal 500", salt: "Calcium + Vitamin D3", batch: "B388", rack: "C3", expiry: "2026-12-12", stock: 1, mrp: 132.0, ptr: 96.0, marginPct: 27 },
+  { id: "i10", brand: "Ecosprin 75", salt: "Aspirin 75mg", batch: "B370", rack: "D1", expiry: "2026-12-15", stock: 90, mrp: 6.5, ptr: 4.8, marginPct: 26 },
 ];
 
 const seedRefills: Refill[] = [
@@ -76,12 +77,34 @@ const seedUdhaar: UdhaarEntry[] = [
   { id: "u3", customerName: "Sunita Medical Req.", area: "Nahur", amount: 5200, lastTxn: "2026-05-06" },
 ];
 
+function makeSeedBills(): Bill[] {
+  const today = new Date().toISOString().slice(0, 10);
+  const lines: BillLine[] = [
+    { itemId: "i1", brand: "Dolo 650mg", salt: "Paracetamol 650mg", batch: "B401", qty: 2, mrp: 30.5, cgstPct: 6, sgstPct: 6, lineTotal: 61 },
+  ];
+  const bills: Bill[] = [];
+  for (let i = 0; i < 142; i++) {
+    const total = 320 + (i % 7) * 45;
+    bills.push({
+      id: `SEED-${i + 1}`,
+      createdAt: `${today}T${String(8 + (i % 12)).padStart(2, "0")}:${String(i % 60).padStart(2, "0")}:00.000Z`,
+      lines,
+      subtotal: total / 1.12,
+      gstTotal: total - total / 1.12,
+      total,
+      paymentMode: i % 3 === 0 ? "Cash" : i % 3 === 1 ? "UPI" : "Udhaar",
+      customerName: i % 5 === 0 ? "Walk-in" : undefined,
+    });
+  }
+  return bills;
+}
+
 const defaultState: AppState = {
   storeProfiles,
   selectedStoreId: "wf-mulund",
   isOnline: true,
   inventory: seedInventory,
-  bills: [],
+  bills: makeSeedBills(),
   pendingQueue: [],
   refills: seedRefills,
   deliveries: seedDeliveries,
