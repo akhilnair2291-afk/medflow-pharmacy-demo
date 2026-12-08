@@ -38,7 +38,7 @@ export type Bill = {
   subtotal: number;
   gstTotal: number;
   total: number;
-  paymentMode: "UPI" | "Cash" | "Udhaar";
+  paymentMode: "UPI" | "Cash" | "Credit";
   customerName?: string;
 };
 
@@ -59,7 +59,7 @@ export type Delivery = {
   status: "Received" | "Packed" | "Out for Delivery" | "Delivered";
 };
 
-export type UdhaarEntry = {
+export type CreditEntry = {
   id: string;
   customerName: string;
   area: string;

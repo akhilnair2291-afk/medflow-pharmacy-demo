@@ -91,7 +91,7 @@ export default function HomePage() {
 
   const [posQuery, setPosQuery] = useState("");
   const [posCart, setPosCart] = useState<BillLine[]>([]);
-  const [paymentMode, setPaymentMode] = useState<"UPI" | "Cash" | "Udhaar">("UPI");
+  const [paymentMode, setPaymentMode] = useState<"UPI" | "Cash" | "Credit">("UPI");
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [showReceipt, setShowReceipt] = useState<Bill | null>(null);
@@ -163,7 +163,7 @@ export default function HomePage() {
 
   const digitalSharePct = 92;
   const refillsDue = app.refills.filter((r) => r.status === "Pending").length;
-  const pendingUdhaar = app.udhaar.reduce((s, u) => s + u.amount, 0);
+  const pendingCredit = app.credit.reduce((s, u) => s + u.amount, 0);
   const activeDeliveries = app.deliveries.filter((d) => d.status !== "Delivered").length;
 
   const hourlyData = [
@@ -189,7 +189,7 @@ export default function HomePage() {
   const payMix = [
     { name: "UPI", value: 58, color: "#10b981" },
     { name: "Cash", value: 30, color: "#64748b" },
-    { name: "Udhaar", value: 12, color: "#f43f5e" },
+    { name: "Credit", value: 12, color: "#f43f5e" },
   ];
 
   const cartQtyByItemId = useMemo(() => {
@@ -384,7 +384,7 @@ export default function HomePage() {
                   { title: "Critical Expiries (< 30d)", value: mounted ? `${criticalExpiries.length} Batches` : "4 Batches", note: mounted ? `${fmtINR(criticalValueAtRisk)} at risk` : "₹6,450 at risk", tone: "rose", onClick: () => setActive("inventory") },
                   { title: "Stockout & Low Stock", value: mounted ? `${lowOrOut.length} SKUs` : "5 SKUs", note: mounted ? `${saltSubstitutesReady} Salt Substitutes Ready` : "3 Salt Substitutes Ready", tone: "amber" },
                   { title: "WhatsApp Digital Share", value: `${digitalSharePct}%`, note: `${refillsDue} Chronic Refills Due`, tone: "emerald" },
-                  { title: "Pending Udhaar & Deliveries", value: fmtINR(pendingUdhaar), note: `${activeDeliveries} Active Home Deliveries`, tone: "slate" },
+                  { title: "Pending Credit & Deliveries", value: fmtINR(pendingCredit), note: `${activeDeliveries} Active Home Deliveries`, tone: "slate" },
                 ].map((k) => (
                   <button
                     key={k.title}
@@ -600,7 +600,7 @@ export default function HomePage() {
                   </div>
                   <label className="text-[11px] text-[var(--text-secondary)]">Payment Mode</label>
                   <div className="grid grid-cols-3 gap-2">
-                    {(["UPI", "Cash", "Udhaar"] as const).map((m) => (
+                    {(["UPI", "Cash", "Credit"] as const).map((m) => (
                       <button key={m} onClick={() => setPaymentMode(m)} className={cn("px-2 py-2 rounded-md border text-sm", paymentMode === m ? "border-emerald-300/50 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" : "border-[var(--border-hairline)] text-[var(--text-secondary)]")}>
                         {m}
                       </button>
@@ -755,15 +755,15 @@ export default function HomePage() {
                 </div>
               </div>
               <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4">
-                <div className="text-sm font-semibold text-[var(--text-primary)]">Customer Udhaar Ledger</div>
+                <div className="text-sm font-semibold text-[var(--text-primary)]">Customer Credit Ledger</div>
                 <div className="mt-3 overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead><tr className="text-left text-[11px] text-[var(--text-secondary)] border-b border-[var(--border-hairline)]"><th className="py-2 pr-3">Customer</th><th className="py-2 pr-3">Area</th><th className="py-2 pr-3">Amount</th><th className="py-2 pr-3">Last Txn</th><th className="py-2 pr-3">Action</th></tr></thead>
                     <tbody>
-                      {app.udhaar.map((u) => (
+                      {app.credit.map((u) => (
                         <tr key={u.id} className="border-b border-[var(--border-hairline)]">
                           <td className="py-2 pr-3 text-[var(--text-primary)]">{u.customerName}</td><td className="py-2 pr-3 text-[var(--text-secondary)]">{u.area}</td><td className="py-2 pr-3 tabular-nums text-[var(--text-primary)]">{fmtINR(u.amount)}</td><td className="py-2 pr-3 tabular-nums text-[var(--text-secondary)]">{u.lastTxn}</td>
-                          <td className="py-2 pr-3"><div className="flex gap-2"><LiquidButton variant="glass" className="px-2 py-1 text-[11px]" onClick={() => app.recordUdhaarPayment(u.id, 500)}>Record Payment</LiquidButton><LiquidButton variant="glass" className="px-2 py-1 text-[11px]">Send UPI Link</LiquidButton></div></td>
+                          <td className="py-2 pr-3"><div className="flex gap-2"><LiquidButton variant="glass" className="px-2 py-1 text-[11px]" onClick={() => app.recordCreditPayment(u.id, 500)}>Record Payment</LiquidButton><LiquidButton variant="glass" className="px-2 py-1 text-[11px]">Send UPI Link</LiquidButton></div></td>
                         </tr>
                       ))}
                     </tbody>

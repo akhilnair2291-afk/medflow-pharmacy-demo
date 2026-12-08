@@ -8,7 +8,7 @@ import {
   BillLine,
   Refill,
   Delivery,
-  UdhaarEntry,
+  CreditEntry,
   ImportRow,
 } from "./types";
 
@@ -21,7 +21,7 @@ type AppState = {
   pendingQueue: Bill[];
   refills: Refill[];
   deliveries: Delivery[];
-  udhaar: UdhaarEntry[];
+  credit: CreditEntry[];
 };
 
 type AppContextValue = AppState & {
@@ -33,7 +33,7 @@ type AppContextValue = AppState & {
   addInventoryItem: (item: Omit<InventoryItem, "id" | "ptr" | "marginPct"> & { ptr?: number; marginPct?: number }) => void;
   markRefillSent: (id: string) => void;
   updateDeliveryStatus: (id: string, status: Delivery["status"]) => void;
-  recordUdhaarPayment: (id: string, amount: number) => void;
+  recordCreditPayment: (id: string, amount: number) => void;
   resetDemoData: () => void;
   importStaging: ImportRow[];
   setImportStaging: (rows: ImportRow[]) => void;
@@ -72,7 +72,7 @@ const seedDeliveries: Delivery[] = [
   { id: "d3", orderId: "ORD-1003", customerName: "Pooja Mehta", address: "Nahur", status: "Out for Delivery" },
 ];
 
-const seedUdhaar: UdhaarEntry[] = [
+const seedCredit: CreditEntry[] = [
   { id: "u1", customerName: "Kiran Stores", area: "Mulund", amount: 4200, lastTxn: "2026-05-08" },
   { id: "u2", customerName: "Rahul (Walk-in)", area: "Collector Colony", amount: 1800, lastTxn: "2026-05-07" },
   { id: "u3", customerName: "Sunita Medical Req.", area: "Nahur", amount: 5200, lastTxn: "2026-05-06" },
@@ -93,7 +93,7 @@ function makeSeedBills(): Bill[] {
       subtotal: total / 1.12,
       gstTotal: total - total / 1.12,
       total,
-      paymentMode: i % 3 === 0 ? "Cash" : i % 3 === 1 ? "UPI" : "Udhaar",
+      paymentMode: i % 3 === 0 ? "Cash" : i % 3 === 1 ? "UPI" : "Credit",
       customerName: i % 5 === 0 ? "Walk-in" : undefined,
     });
   }
@@ -109,7 +109,7 @@ const defaultState: AppState = {
   pendingQueue: [],
   refills: seedRefills,
   deliveries: seedDeliveries,
-  udhaar: seedUdhaar,
+  credit: seedCredit,
 };
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -119,8 +119,13 @@ function loadState(): AppState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return defaultState;
-    const parsed = JSON.parse(raw) as AppState;
-    return { ...defaultState, ...parsed, storeProfiles };
+    const parsed = JSON.parse(raw) as any;
+    return {
+      ...defaultState,
+      ...parsed,
+      storeProfiles,
+      credit: parsed.credit ?? parsed.udhaar ?? defaultState.credit,
+    };
   } catch {
     return defaultState;
   }
@@ -197,10 +202,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         ...p,
         deliveries: p.deliveries.map((d) => (d.id === id ? { ...d, status } : d)),
       })),
-    recordUdhaarPayment: (id, amount) =>
+    recordCreditPayment: (id, amount) =>
       setState((p) => ({
         ...p,
-        udhaar: p.udhaar
+        credit: p.credit
           .map((u) => (u.id === id ? { ...u, amount: Math.max(0, u.amount - amount), lastTxn: new Date().toISOString().slice(0, 10) } : u))
           .filter((u) => u.amount > 0),
       })),

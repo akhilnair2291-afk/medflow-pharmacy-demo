@@ -23,7 +23,7 @@ const items: { key: ModuleKey; label: string; hint: string; icon: React.ElementT
   { key: "inventory", label: "FEFO Inventory & Expiry Control", hint: "3", icon: PackageSearch },
   { key: "importer", label: "1-Click Invoice Importer (CSV/PDF)", hint: "4", icon: FileSpreadsheet },
   { key: "whatsapp", label: "WhatsApp Refills & Home Delivery", hint: "5", icon: MessageCircle },
-  { key: "gst", label: "GST Reports & Udhaar Ledger", hint: "6", icon: ReceiptText },
+  { key: "gst", label: "GST Reports & Credit Ledger", hint: "6", icon: ReceiptText },
 ];
 
 export default function Sidebar({
