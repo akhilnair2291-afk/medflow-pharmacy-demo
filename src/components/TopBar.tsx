@@ -1,18 +1,14 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { ChevronDown, Wifi, WifiOff, Smartphone, GitCompare, Sun, Moon, Command } from "lucide-react";
+import { ChevronDown, Wifi, WifiOff, Sun, Moon, Command } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import LiquidButton from "@/components/ui/LiquidButton";
 
 export default function TopBar({
-  onOpenCompare,
-  onOpenMobile,
   onOpenPalette,
 }: {
-  onOpenCompare: () => void;
-  onOpenMobile: () => void;
   onOpenPalette: () => void;
 }) {
   const { storeProfiles, selectedStore, selectedStoreId, setSelectedStoreId, isOnline, setIsOnline, pendingQueue } = useApp();
@@ -99,18 +95,6 @@ export default function TopBar({
             {isOnline ? "Online • Synced (0ms lag)" : `Offline Mode • Local Queue Active (${pendingQueue.length} pending bills)`}
           </span>
           <span className="sm:hidden">{isOnline ? "Online" : `Offline (${pendingQueue.length})`}</span>
-        </LiquidButton>
-
-        <LiquidButton variant="glass" onClick={onOpenCompare}>
-          <GitCompare className="h-4 w-4" />
-          <span className="hidden md:inline">Before vs After Legacy ERP</span>
-          <span className="md:hidden">Compare</span>
-        </LiquidButton>
-
-        <LiquidButton variant="glass" onClick={onOpenMobile}>
-          <Smartphone className="h-4 w-4" />
-          <span className="hidden md:inline">Owner Mobile View</span>
-          <span className="md:hidden">Mobile</span>
         </LiquidButton>
 
         {mounted && (

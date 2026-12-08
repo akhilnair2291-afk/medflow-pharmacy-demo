@@ -17,6 +17,7 @@ import {
   Upload,
   X,
   ArrowUpRight,
+  RotateCcw,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -86,14 +87,13 @@ export default function HomePage() {
   const app = useApp();
   const [active, setActive] = useState<ModuleKey>("dashboard");
   const [collapsed, setCollapsed] = useState(false);
-  const [showCompare, setShowCompare] = useState(false);
-  const [showMobile, setShowMobile] = useState(false);
   const [showPalette, setShowPalette] = useState(false);
 
   const [posQuery, setPosQuery] = useState("");
   const [posCart, setPosCart] = useState<BillLine[]>([]);
   const [paymentMode, setPaymentMode] = useState<"UPI" | "Cash" | "Udhaar">("UPI");
   const [customerName, setCustomerName] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
   const [showReceipt, setShowReceipt] = useState<Bill | null>(null);
   const [scheduleRefill, setScheduleRefill] = useState(true);
 
@@ -238,9 +238,17 @@ export default function HomePage() {
       customerName: customerName.trim() || undefined,
     };
     app.addBill(bill);
-    setShowReceipt(bill);
+    setShowReceipt({ ...bill, customerName: customerName.trim() || (customerPhone.trim() ? `+91 ${customerPhone.trim()}` : undefined) } as Bill);
+    (setShowReceipt as any)((b: any) => ({ ...b, __phone: customerPhone.trim() ? `+91 ${customerPhone.trim()}` : "" }));
     setPosCart([]);
     setCustomerName("");
+    setCustomerPhone("");
+  };
+
+  const resetCart = () => {
+    setPosCart([]);
+    setCustomerName("");
+    setCustomerPhone("");
   };
 
   const [invFilter, setInvFilter] = useState<"all" | "exp30" | "low" | "out">("all");
@@ -281,7 +289,7 @@ export default function HomePage() {
     <div className="min-h-screen flex bg-[var(--bg-canvas)]">
       <Sidebar active={active} onChange={setActive} collapsed={collapsed} onToggle={() => setCollapsed((v) => !v)} />
       <div className="flex-1 min-w-0">
-        <TopBar onOpenCompare={() => setShowCompare(true)} onOpenMobile={() => setShowMobile(true)} onOpenPalette={() => setShowPalette(true)} />
+        <TopBar onOpenPalette={() => setShowPalette(true)} />
 
         <main className="p-4 md:p-6 space-y-4">
           {active === "dashboard" && (
@@ -441,7 +449,12 @@ export default function HomePage() {
               </div>
 
               <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4">
-                <div className="text-sm font-semibold text-[var(--text-primary)]">Current Bill</div>
+                <div className="flex items-center justify-between">
+                  <div className="text-sm font-semibold text-[var(--text-primary)]">Current Bill</div>
+                  <LiquidButton variant="danger" onClick={resetCart} disabled={posCart.length === 0} className="px-2 py-1 text-xs">
+                    <RotateCcw className="h-3.5 w-3.5" /> Reset Cart
+                  </LiquidButton>
+                </div>
                 <div className="mt-3 space-y-2">
                   {posCart.length === 0 && <div className="text-sm text-[var(--text-secondary)]">No items added yet.</div>}
                   {posCart.map((l) => (
@@ -464,6 +477,18 @@ export default function HomePage() {
                 <div className="mt-4 space-y-2">
                   <label className="text-[11px] text-[var(--text-secondary)]">Customer (optional)</label>
                   <input value={customerName} onChange={(e) => setCustomerName(e.target.value)} className="w-full px-3 py-2 rounded-md border border-[var(--border-hairline)] bg-transparent text-[var(--text-primary)]" placeholder="Walk-in / Name" />
+                  <label className="text-[11px] text-[var(--text-secondary)]">Customer WhatsApp Number</label>
+                  <div className="flex">
+                    <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-[var(--border-hairline)] bg-white/5 text-[var(--text-secondary)] text-sm">+91</span>
+                    <input
+                      type="tel"
+                      maxLength={10}
+                      value={customerPhone}
+                      onChange={(e) => setCustomerPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
+                      className="w-full px-3 py-2 rounded-r-md border border-[var(--border-hairline)] bg-transparent text-[var(--text-primary)]"
+                      placeholder="e.g., 9820451290"
+                    />
+                  </div>
                   <label className="text-[11px] text-[var(--text-secondary)]">Payment Mode</label>
                   <div className="grid grid-cols-3 gap-2">
                     {(["UPI", "Cash", "Udhaar"] as const).map((m) => (
@@ -640,16 +665,7 @@ export default function HomePage() {
         </main>
       </div>
 
-      <Modal open={showCompare} title="Before vs After Legacy ERP" onClose={() => setShowCompare(false)}>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="rounded-lg border border-[var(--border-hairline)] p-4"><div className="text-sm font-semibold text-[var(--text-primary)] mb-2">Legacy Pharmacy Software</div><ul className="space-y-2 text-sm text-[var(--text-secondary)] list-disc pl-5"><li>Peak-hour freezes and slow billing.</li><li>Manual CSV entry and missed expiries.</li></ul></div>
-          <div className="rounded-lg border border-emerald-300/30 bg-emerald-500/10 p-4"><div className="text-sm font-semibold text-emerald-700 dark:text-emerald-300 mb-2">MedFlow</div><ul className="space-y-2 text-sm text-[var(--text-primary)] list-disc pl-5"><li>Local-first 0ms actions, FEFO alerts, WhatsApp flows.</li></ul></div>
-        </div>
-      </Modal>
 
-      <Modal open={showMobile} title="Owner Mobile View (Preview)" onClose={() => setShowMobile(false)}>
-        <div className="flex justify-center"><div className="w-[360px] rounded-[28px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] shadow-xl p-3"><div className="rounded-[22px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-3"><div className="text-xs text-[var(--text-secondary)]">MedFlow Owner</div><div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-3"><div className="text-[11px] text-[var(--text-secondary)]">Today Sales</div><div className="text-xl font-semibold text-[var(--text-primary)] tabular-nums">{mounted ? fmtINR(revenueToday) : "₹48,920"}</div></div></div></div></div>
-      </Modal>
 
       <Modal open={showPalette} title="Command Palette (Demo)" onClose={() => setShowPalette(false)}>
         <div className="text-sm text-[var(--text-secondary)]">Press <span className="font-mono text-[var(--text-primary)]">Ctrl/Cmd+K</span> to open this. Use sidebar keys <span className="font-mono text-[var(--text-primary)]">1–6</span> to jump modules.</div>
@@ -661,7 +677,12 @@ export default function HomePage() {
             <div className="rounded-md border border-[var(--border-hairline)] p-4">
               <div className="text-sm font-semibold text-[var(--text-primary)]">MedFlow Pharmacy</div>
               <div className="text-[11px] text-[var(--text-secondary)]">{app.selectedStore.name}</div>
-              <div className="mt-3 text-xs text-[var(--text-secondary)] space-y-1"><div>Bill ID: <span className="tabular-nums">{showReceipt.id}</span></div><div>Date: <span className="tabular-nums">{new Date(showReceipt.createdAt).toLocaleString()}</span></div><div>Payment: {showReceipt.paymentMode}</div></div>
+              <div className="mt-3 text-xs text-[var(--text-secondary)] space-y-1">
+                <div>Bill ID: <span className="tabular-nums">{showReceipt.id}</span></div>
+                <div>Date: <span className="tabular-nums">{new Date(showReceipt.createdAt).toLocaleString()}</span></div>
+                <div>Payment: {showReceipt.paymentMode}</div>
+                <div>Sending to: <span className="tabular-nums">{customerPhone ? `+91 ${customerPhone}` : (showReceipt.customerName || "Walk-in Customer")}</span></div>
+              </div>
               <div className="mt-3 border-t border-[var(--border-hairline)] pt-3 space-y-1 text-sm">{showReceipt.lines.map((l) => (<div key={l.itemId} className="flex justify-between"><span className="text-[var(--text-secondary)]">{l.brand} × {l.qty}</span><span className="tabular-nums text-[var(--text-primary)]">{fmtINR(l.lineTotal)}</span></div>))}</div>
               <div className="mt-3 border-t border-[var(--border-hairline)] pt-3 text-sm space-y-1"><div className="flex justify-between"><span className="text-[var(--text-secondary)]">GST</span><span className="tabular-nums">{fmtINR(Math.round(showReceipt.gstTotal))}</span></div><div className="flex justify-between font-semibold"><span className="text-[var(--text-primary)]">Total</span><span className="tabular-nums text-[var(--text-primary)]">{fmtINR(Math.round(showReceipt.total))}</span></div></div>
             </div>
