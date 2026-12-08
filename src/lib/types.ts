@@ -16,6 +16,7 @@ export type InventoryItem = {
   ptr: number;
   marginPct: number;
   barcode?: string;
+  gstPct?: number;
 };
 
 export type BillLine = {

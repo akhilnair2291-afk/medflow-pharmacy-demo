@@ -30,6 +30,7 @@ type AppContextValue = AppState & {
   setIsOnline: (v: boolean) => void;
   addBill: (bill: Bill) => void;
   addInventoryBatch: (items: InventoryItem[]) => void;
+  addInventoryItem: (item: Omit<InventoryItem, "id" | "ptr" | "marginPct"> & { ptr?: number; marginPct?: number }) => void;
   markRefillSent: (id: string) => void;
   updateDeliveryStatus: (id: string, status: Delivery["status"]) => void;
   recordUdhaarPayment: (id: string, amount: number) => void;
@@ -173,6 +174,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }),
     addInventoryBatch: (items) =>
       setState((p) => ({ ...p, inventory: [...p.inventory, ...items] })),
+    addInventoryItem: (item) =>
+      setState((p) => ({
+        ...p,
+        inventory: [
+          ...p.inventory,
+          {
+            id: `m-${Date.now()}`,
+            ptr: item.ptr ?? Math.round(item.mrp * 0.72),
+            marginPct: item.marginPct ?? 28,
+            ...item,
+          },
+        ],
+      })),
     markRefillSent: (id) =>
       setState((p) => ({
         ...p,

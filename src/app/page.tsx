@@ -96,6 +96,19 @@ export default function HomePage() {
   const [customerPhone, setCustomerPhone] = useState("");
   const [showReceipt, setShowReceipt] = useState<Bill | null>(null);
   const [scheduleRefill, setScheduleRefill] = useState(true);
+  const [showAddMed, setShowAddMed] = useState(false);
+  const [addMedMsg, setAddMedMsg] = useState("");
+  const [medForm, setMedForm] = useState({
+    brand: "",
+    salt: "",
+    barcode: "",
+    mrp: "",
+    gstPct: "12",
+    stock: "",
+    batch: "",
+    expiry: "",
+    rack: "",
+  });
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -179,31 +192,46 @@ export default function HomePage() {
     { name: "Udhaar", value: 12, color: "#f43f5e" },
   ];
 
+  const cartQtyByItemId = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const l of posCart) m.set(l.itemId, (m.get(l.itemId) ?? 0) + l.qty);
+    return m;
+  }, [posCart]);
+
   const posResults = useMemo(() => {
     const q = posQuery.trim().toLowerCase();
-    if (!q) return app.inventory.slice(0, 8);
-    return app.inventory.filter(
-      (it) =>
-        it.brand.toLowerCase().includes(q) ||
-        it.salt.toLowerCase().includes(q) ||
-        (it.barcode ?? "").toLowerCase().includes(q)
-    );
+    const list = q
+      ? app.inventory.filter(
+          (it) =>
+            it.brand.toLowerCase().includes(q) ||
+            it.salt.toLowerCase().includes(q) ||
+            (it.barcode ?? "").toLowerCase().includes(q)
+        )
+      : app.inventory.slice(0, 8);
+    return list;
   }, [posQuery, app.inventory]);
 
   const augmentin = app.inventory.find((i) => i.brand === "Augmentin 625 Duo");
   const showSubstituteBanner = posQuery.toLowerCase().includes("augmentin") || posCart.some((l) => l.brand === "Augmentin 625 Duo");
   const substitutes = useMemo(
-    () => app.inventory.filter((i) => i.salt.toLowerCase().includes("amoxycillin") && i.stock > 0),
-    [app.inventory]
+    () => app.inventory.filter((i) => {
+      const inCart = cartQtyByItemId.get(i.id) ?? 0;
+      return i.salt.toLowerCase().includes("amoxycillin") && i.stock - inCart > 0;
+    }),
+    [app.inventory, cartQtyByItemId]
   );
 
   const addToCart = (item: InventoryItem) => {
-    if (item.stock <= 0) return;
+    const inCart = cartQtyByItemId.get(item.id) ?? 0;
+    const available = item.stock - inCart;
+    if (available <= 0) return;
     setPosCart((prev) => {
       const existing = prev.find((l) => l.itemId === item.id);
       if (existing) {
         return prev.map((l) => (l.itemId === item.id ? { ...l, qty: l.qty + 1, lineTotal: (l.qty + 1) * l.mrp } : l));
       }
+      const gst = item.gstPct ?? 12;
+      const half = gst / 2;
       return [
         ...prev,
         {
@@ -213,13 +241,30 @@ export default function HomePage() {
           batch: item.batch,
           qty: 1,
           mrp: item.mrp,
-          cgstPct: 6,
-          sgstPct: 6,
+          cgstPct: half,
+          sgstPct: half,
           lineTotal: item.mrp,
         },
       ];
     });
   };
+
+  const decCartItem = (itemId: string) => {
+    setPosCart((prev) => {
+      const found = prev.find((l) => l.itemId === itemId);
+      if (!found) return prev;
+      if (found.qty <= 1) return prev.filter((l) => l.itemId !== itemId);
+      return prev.map((l) => (l.itemId === itemId ? { ...l, qty: l.qty - 1, lineTotal: (l.qty - 1) * l.mrp } : l));
+    });
+  };
+  const incCartItem = (itemId: string) => {
+    const item = app.inventory.find((i) => i.id === itemId);
+    if (!item) return;
+    const inCart = cartQtyByItemId.get(itemId) ?? 0;
+    if (inCart >= item.stock) return;
+    setPosCart((prev) => prev.map((l) => (l.itemId === itemId ? { ...l, qty: l.qty + 1, lineTotal: (l.qty + 1) * l.mrp } : l)));
+  };
+  const removeCartItem = (itemId: string) => setPosCart((prev) => prev.filter((l) => l.itemId !== itemId));
 
   const cartSubtotal = posCart.reduce((s, l) => s + l.lineTotal, 0);
   const gstTotal = posCart.reduce((s, l) => s + (l.lineTotal * (l.cgstPct + l.sgstPct)) / 100, 0);
@@ -249,6 +294,36 @@ export default function HomePage() {
     setPosCart([]);
     setCustomerName("");
     setCustomerPhone("");
+  };
+
+  const submitAddMedicine = () => {
+    const brand = medForm.brand.trim();
+    const salt = medForm.salt.trim();
+    const mrp = Number(medForm.mrp);
+    const stock = Number(medForm.stock);
+    const batch = medForm.batch.trim();
+    const expiry = medForm.expiry.trim();
+    const rack = medForm.rack.trim();
+    if (!brand || !salt || !batch || !expiry || !rack || !Number.isFinite(mrp) || mrp <= 0 || !Number.isInteger(stock) || stock < 0) {
+      setAddMedMsg("Please fill all required fields with valid values.");
+      setTimeout(() => setAddMedMsg(""), 2500);
+      return;
+    }
+    app.addInventoryItem({
+      brand,
+      salt,
+      barcode: medForm.barcode.trim() || `MED-${Math.floor(1000 + Math.random() * 9000)}`,
+      mrp,
+      gstPct: Number(medForm.gstPct) || 12,
+      stock,
+      batch,
+      expiry,
+      rack,
+    });
+    setMedForm({ brand: "", salt: "", barcode: "", mrp: "", gstPct: "12", stock: "", batch: "", expiry: "", rack: "" });
+    setShowAddMed(false);
+    setAddMedMsg("Medicine added successfully.");
+    setTimeout(() => setAddMedMsg(""), 2500);
   };
 
   const [invFilter, setInvFilter] = useState<"all" | "exp30" | "low" | "out">("all");
@@ -392,7 +467,26 @@ export default function HomePage() {
                     <div className="text-sm font-semibold text-[var(--text-primary)]">Peak-Hour Fast Billing (POS)</div>
                     <div className="text-[11px] text-[var(--text-secondary)]">Press F2 anytime to focus search.</div>
                   </div>
+                  <LiquidButton variant="glass" onClick={() => setShowAddMed((v) => !v)}>+ Add Medicine</LiquidButton>
                 </div>
+                {addMedMsg && <div className="mt-2 text-xs text-emerald-600 dark:text-emerald-300">{addMedMsg}</div>}
+                {showAddMed && (
+                  <div className="mt-3 rounded-md border border-[var(--border-hairline)] p-3 grid grid-cols-1 md:grid-cols-2 gap-2">
+                    <input className="px-3 py-2 rounded-md border border-[var(--border-hairline)] bg-transparent text-[var(--text-primary)]" placeholder="Brand Name" value={medForm.brand} onChange={(e)=>setMedForm(p=>({...p,brand:e.target.value}))} />
+                    <input className="px-3 py-2 rounded-md border border-[var(--border-hairline)] bg-transparent text-[var(--text-primary)]" placeholder="Salt / Composition" value={medForm.salt} onChange={(e)=>setMedForm(p=>({...p,salt:e.target.value}))} />
+                    <input className="px-3 py-2 rounded-md border border-[var(--border-hairline)] bg-transparent text-[var(--text-primary)]" placeholder="Barcode/SKU (optional, MED-xxxx)" value={medForm.barcode} onChange={(e)=>setMedForm(p=>({...p,barcode:e.target.value}))} />
+                    <input className="px-3 py-2 rounded-md border border-[var(--border-hairline)] bg-transparent text-[var(--text-primary)]" placeholder="MRP (₹)" value={medForm.mrp} onChange={(e)=>setMedForm(p=>({...p,mrp:e.target.value.replace(/[^0-9.]/g,"")}))} />
+                    <select className="px-3 py-2 rounded-md border border-[var(--border-hairline)] bg-transparent text-[var(--text-primary)]" value={medForm.gstPct} onChange={(e)=>setMedForm(p=>({...p,gstPct:e.target.value}))}><option value="5">GST 5%</option><option value="12">GST 12%</option><option value="18">GST 18%</option></select>
+                    <input className="px-3 py-2 rounded-md border border-[var(--border-hairline)] bg-transparent text-[var(--text-primary)]" placeholder="Initial Stock Qty" value={medForm.stock} onChange={(e)=>setMedForm(p=>({...p,stock:e.target.value.replace(/[^0-9]/g,"")}))} />
+                    <input className="px-3 py-2 rounded-md border border-[var(--border-hairline)] bg-transparent text-[var(--text-primary)]" placeholder="Batch Number (e.g., B512)" value={medForm.batch} onChange={(e)=>setMedForm(p=>({...p,batch:e.target.value}))} />
+                    <input className="px-3 py-2 rounded-md border border-[var(--border-hairline)] bg-transparent text-[var(--text-primary)]" placeholder="Expiry (YYYY-MM-DD)" value={medForm.expiry} onChange={(e)=>setMedForm(p=>({...p,expiry:e.target.value}))} />
+                    <input className="px-3 py-2 rounded-md border border-[var(--border-hairline)] bg-transparent text-[var(--text-primary)]" placeholder="Rack Location (e.g., R-04)" value={medForm.rack} onChange={(e)=>setMedForm(p=>({...p,rack:e.target.value}))} />
+                    <div className="md:col-span-2 flex gap-2 justify-end">
+                      <LiquidButton variant="glass" onClick={()=>setShowAddMed(false)}>Cancel</LiquidButton>
+                      <LiquidButton variant="primary" onClick={submitAddMedicine}>Save Medicine</LiquidButton>
+                    </div>
+                  </div>
+                )}
 
                 <div className="mt-3 relative">
                   <Search className="h-4 w-4 text-[var(--text-secondary)] absolute left-3 top-1/2 -translate-y-1/2" />
@@ -420,31 +514,35 @@ export default function HomePage() {
                 )}
 
                 <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-2">
-                  {posResults.map((it) => (
-                    <button
-                      key={it.id}
-                      onClick={() => addToCart(it)}
-                      disabled={it.stock <= 0}
-                      className={cn(
-                        "text-left rounded-md border p-3 hover:bg-white/10",
-                        it.stock <= 0 ? "border-[var(--border-hairline)] opacity-60" : "border-[var(--border-hairline)] bg-transparent"
-                      )}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <div className="text-sm font-medium text-[var(--text-primary)]">{it.brand}</div>
-                          <div className="text-[11px] text-[var(--text-secondary)]">{it.salt}</div>
+                  {posResults.map((it) => {
+                    const inCart = cartQtyByItemId.get(it.id) ?? 0;
+                    const available = it.stock - inCart;
+                    return (
+                      <button
+                        key={it.id}
+                        onClick={() => addToCart(it)}
+                        disabled={available <= 0}
+                        className={cn(
+                          "text-left rounded-md border p-3 hover:bg-white/10",
+                          available <= 0 ? "border-[var(--border-hairline)] opacity-60" : "border-[var(--border-hairline)] bg-transparent"
+                        )}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <div className="text-sm font-medium text-[var(--text-primary)]">{it.brand}</div>
+                            <div className="text-[11px] text-[var(--text-secondary)]">{it.salt}</div>
+                          </div>
+                          <div className="text-sm font-semibold text-[var(--text-primary)] tabular-nums">{fmtINR(it.mrp)}</div>
                         </div>
-                        <div className="text-sm font-semibold text-[var(--text-primary)] tabular-nums">{fmtINR(it.mrp)}</div>
-                      </div>
-                      <div className="mt-2 flex items-center justify-between text-[11px]">
-                        <span className={cn("px-2 py-0.5 rounded-full border", it.stock <= 0 ? "border-rose-300/40 text-rose-600 dark:text-rose-300" : "border-[var(--border-hairline)] text-[var(--text-secondary)]")}>
-                          {it.stock <= 0 ? "Out of stock" : `Stock: ${it.stock}`}
-                        </span>
-                        <span className="text-[var(--text-secondary)]">FEFO: {it.batch} • Exp {it.expiry}</span>
-                      </div>
-                    </button>
-                  ))}
+                        <div className="mt-2 flex items-center justify-between text-[11px]">
+                          <span className={cn("px-2 py-0.5 rounded-full border", available <= 0 ? "border-rose-300/40 text-rose-600 dark:text-rose-300" : "border-[var(--border-hairline)] text-[var(--text-secondary)]")}>
+                            {it.stock <= 0 ? "Out of stock" : available <= 0 ? "Max Stock in Cart" : `Stock: ${available}`}
+                          </span>
+                          <span className="text-[var(--text-secondary)]">FEFO: {it.batch} • Exp {it.expiry}</span>
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -457,15 +555,26 @@ export default function HomePage() {
                 </div>
                 <div className="mt-3 space-y-2">
                   {posCart.length === 0 && <div className="text-sm text-[var(--text-secondary)]">No items added yet.</div>}
-                  {posCart.map((l) => (
-                    <div key={l.itemId} className="flex items-center justify-between border border-[var(--border-hairline)] rounded-md px-3 py-2">
-                      <div className="min-w-0">
-                        <div className="text-sm text-[var(--text-primary)] truncate">{l.brand}</div>
-                        <div className="text-[11px] text-[var(--text-secondary)]">Batch {l.batch} • Qty {l.qty}</div>
+                  {posCart.map((l) => {
+                    const inv = app.inventory.find((i) => i.id === l.itemId);
+                    const canInc = inv ? (cartQtyByItemId.get(l.itemId) ?? 0) < inv.stock : false;
+                    return (
+                      <div key={l.itemId} className="flex items-center justify-between border border-[var(--border-hairline)] rounded-md px-3 py-2 gap-2">
+                        <div className="min-w-0 flex-1">
+                          <div className="text-sm text-[var(--text-primary)] truncate">{l.brand}</div>
+                          <div className="text-[11px] text-[var(--text-secondary)]">Batch {l.batch}</div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <div className="flex items-center rounded-md border border-[var(--border-hairline)] overflow-hidden">
+                            <button onClick={() => decCartItem(l.itemId)} className="px-2 py-1 hover:bg-white/10 text-[var(--text-primary)]">-</button>
+                            <span className="px-2 py-1 min-w-[2rem] text-center tabular-nums text-[var(--text-primary)]">{l.qty}</span>
+                            <button onClick={() => incCartItem(l.itemId)} disabled={!canInc} className="px-2 py-1 hover:bg-white/10 text-[var(--text-primary)] disabled:opacity-40">+</button>
+                          </div>
+                          <div className="text-sm font-medium text-[var(--text-primary)] tabular-nums w-20 text-right">{fmtINR(l.lineTotal)}</div>
+                        </div>
                       </div>
-                      <div className="text-sm font-medium text-[var(--text-primary)] tabular-nums">{fmtINR(l.lineTotal)}</div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
 
                 <div className="mt-4 border-t border-[var(--border-hairline)] pt-3 space-y-2 text-sm">
@@ -514,7 +623,8 @@ export default function HomePage() {
                   <div className="text-[10px] uppercase tracking-wider text-[var(--text-secondary)] font-mono">SYS.MODULE // 03</div>
                   <div className="text-sm font-semibold text-[var(--text-primary)]">FEFO Inventory & Expiry Control</div>
                 </div>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <LiquidButton variant="glass" onClick={() => { setActive("pos"); setShowAddMed(true); }}>+ Add Medicine</LiquidButton>
                   {([
                     ["all", "All"],
                     ["exp30", "Expiring < 30d"],
