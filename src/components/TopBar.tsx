@@ -1,16 +1,12 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { ChevronDown, Wifi, WifiOff, Sun, Moon, Command } from "lucide-react";
+import { ChevronDown, Wifi, WifiOff, Sun, Moon } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import LiquidButton from "@/components/ui/LiquidButton";
 
-export default function TopBar({
-  onOpenPalette,
-}: {
-  onOpenPalette: () => void;
-}) {
+export default function TopBar() {
   const { storeProfiles, selectedStore, selectedStoreId, setSelectedStoreId, isOnline, setIsOnline, pendingQueue } = useApp();
   const [storeOpen, setStoreOpen] = useState(false);
   const [theme, setTheme] = useState<"light" | "dark">("light");
@@ -41,7 +37,7 @@ export default function TopBar({
   };
 
   return (
-    <header className="h-14 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]/70 backdrop-blur-md px-4 flex items-center justify-between gap-3">
+    <header className="relative z-50 h-14 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]/70 backdrop-blur-md px-4 flex items-center justify-between gap-3">
       <div className="flex items-center gap-3 min-w-0">
         <div className="relative">
           <button
@@ -55,7 +51,7 @@ export default function TopBar({
             <ChevronDown className="h-4 w-4 text-[var(--text-secondary)]" />
           </button>
           {storeOpen && (
-            <div className="absolute z-30 mt-2 w-[340px] rounded-md border border-[var(--border-hairline)] bg-[var(--bg-elevated)] shadow-xl overflow-hidden">
+            <div className="absolute z-[100] mt-2 w-[340px] rounded-md border border-slate-200 dark:border-white/15 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl shadow-2xl overflow-hidden">
               {storeProfiles.map((sp) => (
                 <button
                   key={sp.id}
@@ -75,12 +71,6 @@ export default function TopBar({
             </div>
           )}
         </div>
-
-        <LiquidButton variant="glass" onClick={onOpenPalette} className="hidden md:inline-flex">
-          <Command className="h-4 w-4" />
-          <span>Command Palette</span>
-          <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded border border-[var(--border-hairline)] tabular-nums">Ctrl K</span>
-        </LiquidButton>
       </div>
 
       <div className="flex items-center gap-2">

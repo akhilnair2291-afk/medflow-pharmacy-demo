@@ -87,7 +87,7 @@ export default function HomePage() {
   const app = useApp();
   const [active, setActive] = useState<ModuleKey>("dashboard");
   const [collapsed, setCollapsed] = useState(false);
-  const [showPalette, setShowPalette] = useState(false);
+
 
   const [posQuery, setPosQuery] = useState("");
   const [posCart, setPosCart] = useState<BillLine[]>([]);
@@ -112,12 +112,7 @@ export default function HomePage() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const isMetaK = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k";
-      if (isMetaK) {
-        e.preventDefault();
-        setShowPalette(true);
-        return;
-      }
+
       if (e.key >= "1" && e.key <= "6") {
         const map: ModuleKey[] = ["dashboard", "pos", "inventory", "importer", "whatsapp", "gst"];
         setActive(map[Number(e.key) - 1]);
@@ -364,7 +359,7 @@ export default function HomePage() {
     <div className="min-h-screen flex bg-[var(--bg-canvas)]">
       <Sidebar active={active} onChange={setActive} collapsed={collapsed} onToggle={() => setCollapsed((v) => !v)} />
       <div className="flex-1 min-w-0">
-        <TopBar onOpenPalette={() => setShowPalette(true)} />
+        <TopBar />
 
         <main className="p-4 md:p-6 space-y-4">
           {active === "dashboard" && (
@@ -777,9 +772,7 @@ export default function HomePage() {
 
 
 
-      <Modal open={showPalette} title="Command Palette (Demo)" onClose={() => setShowPalette(false)}>
-        <div className="text-sm text-[var(--text-secondary)]">Press <span className="font-mono text-[var(--text-primary)]">Ctrl/Cmd+K</span> to open this. Use sidebar keys <span className="font-mono text-[var(--text-primary)]">1–6</span> to jump modules.</div>
-      </Modal>
+
 
       <Modal open={!!showReceipt} title="WhatsApp Digital Receipt Preview" onClose={() => setShowReceipt(null)}>
         {showReceipt && (
