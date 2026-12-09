@@ -55,16 +55,28 @@ function Modal({
 }) {
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 bg-black/40 grid place-items-center p-4">
-      <div className="w-full max-w-5xl rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] shadow-xl backdrop-blur-md">
-        <div className="h-12 px-4 border-b border-[var(--border-hairline)] flex items-center justify-between">
-          <div className="text-sm font-semibold text-[var(--text-primary)]">{title}</div>
-          <button onClick={onClose} className="p-2 hover:bg-white/10 rounded-md">
+    <div className="fixed inset-0 z-50 bg-black/40 grid place-items-center p-3 sm:p-4">
+      <div className="w-[95vw] max-w-lg sm:max-w-5xl max-h-[88vh] overflow-y-auto rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] shadow-xl backdrop-blur-md">
+        <div className="h-12 px-4 border-b border-[var(--border-hairline)] flex items-center justify-between gap-2">
+          <div className="text-sm font-semibold text-[var(--text-primary)] truncate">{title}</div>
+          <button onClick={onClose} className="p-2 hover:bg-white/10 rounded-md min-w-[40px] min-h-[40px] grid place-items-center">
             <X className="h-4 w-4 text-[var(--text-secondary)]" />
           </button>
         </div>
         <div className="p-4">{children}</div>
       </div>
+    </div>
+  );
+}
+
+function Card({ title, right, children }: { title: string; right?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4">
+      <div className="flex items-center justify-between gap-2 mb-3">
+        <div className="text-sm font-semibold text-[var(--text-primary)]">{title}</div>
+        {right}
+      </div>
+      {children}
     </div>
   );
 }
@@ -278,18 +290,22 @@ export default function HomePage() {
       customerName: customerName.trim() || undefined,
     };
     app.addBill(bill);
-    setShowReceipt({ ...bill, customerName: customerName.trim() || (customerPhone.trim() ? `+91 ${customerPhone.trim()}` : undefined) } as Bill);
-    (setShowReceipt as any)((b: any) => ({ ...b, __phone: customerPhone.trim() ? `+91 ${customerPhone.trim()}` : "" }));
+    const phone = posCustomerPhone.trim();
+    setShowReceipt({ ...bill, customerName: customerName.trim() || (phone ? `+91 ${phone}` : undefined) } as Bill);
+    (setShowReceipt as any)((b: any) => ({ ...b, __phone: phone ? `+91 ${phone}` : "" }));
     setPosCart([]);
     setCustomerName("");
-    setCustomerPhone("");
+    setPosCustomerPhone("");
   };
 
   const resetCart = () => {
     setPosCart([]);
     setCustomerName("");
     setCustomerPhone("");
+    setPosCustomerPhone("");
   };
+  const [showMobileBill, setShowMobileBill] = useState(false);
+  const [posCustomerPhone, setPosCustomerPhone] = useState("");
 
   const submitAddMedicine = () => {
     const brand = medForm.brand.trim();
@@ -357,8 +373,8 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen flex bg-[var(--bg-canvas)]">
-      <Sidebar active={active} onChange={setActive} collapsed={collapsed} onToggle={() => setCollapsed((v) => !v)} />
-      <div className="flex-1 min-w-0">
+      <Sidebar active={active} onChange={setActive} collapsed={collapsed} onToggle={() => setCollapsed((v) => !v)} mobileCartCount={posCart.reduce((s,l)=>s+l.qty,0)} />
+      <div className="flex-1 min-w-0 pb-24 md:pb-0">
         <TopBar />
 
         <main className="p-4 md:p-6 space-y-4">
@@ -454,162 +470,260 @@ export default function HomePage() {
 
           {/* POS */}
           {active === "pos" && (
-            <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
-              <div className="xl:col-span-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4">
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <div className="text-[10px] uppercase tracking-wider text-[var(--text-secondary)] font-mono">SYS.MODULE // 02</div>
-                    <div className="text-sm font-semibold text-[var(--text-primary)]">Peak-Hour Fast Billing (POS)</div>
-                    <div className="text-[11px] text-[var(--text-secondary)]">Press F2 anytime to focus search.</div>
-                  </div>
-                  <LiquidButton variant="glass" onClick={() => setShowAddMed((v) => !v)}>+ Add Medicine</LiquidButton>
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="text-sm text-[var(--text-secondary)]">
+                  <span className="text-[var(--text-primary)] font-medium">Peak-Hour POS</span> • Barcode-first • FEFO
                 </div>
-                {addMedMsg && <div className="mt-2 text-xs text-emerald-600 dark:text-emerald-300">{addMedMsg}</div>}
-                {showAddMed && (
-                  <div className="mt-3 rounded-md border border-[var(--border-hairline)] p-3 grid grid-cols-1 md:grid-cols-2 gap-2">
-                    <input className="px-3 py-2 rounded-md border border-[var(--border-hairline)] bg-transparent text-[var(--text-primary)]" placeholder="Brand Name" value={medForm.brand} onChange={(e)=>setMedForm(p=>({...p,brand:e.target.value}))} />
-                    <input className="px-3 py-2 rounded-md border border-[var(--border-hairline)] bg-transparent text-[var(--text-primary)]" placeholder="Salt / Composition" value={medForm.salt} onChange={(e)=>setMedForm(p=>({...p,salt:e.target.value}))} />
-                    <input className="px-3 py-2 rounded-md border border-[var(--border-hairline)] bg-transparent text-[var(--text-primary)]" placeholder="Barcode/SKU (optional, MED-xxxx)" value={medForm.barcode} onChange={(e)=>setMedForm(p=>({...p,barcode:e.target.value}))} />
-                    <input className="px-3 py-2 rounded-md border border-[var(--border-hairline)] bg-transparent text-[var(--text-primary)]" placeholder="MRP (₹)" value={medForm.mrp} onChange={(e)=>setMedForm(p=>({...p,mrp:e.target.value.replace(/[^0-9.]/g,"")}))} />
-                    <select className="px-3 py-2 rounded-md border border-[var(--border-hairline)] bg-transparent text-[var(--text-primary)]" value={medForm.gstPct} onChange={(e)=>setMedForm(p=>({...p,gstPct:e.target.value}))}><option value="5">GST 5%</option><option value="12">GST 12%</option><option value="18">GST 18%</option></select>
-                    <input className="px-3 py-2 rounded-md border border-[var(--border-hairline)] bg-transparent text-[var(--text-primary)]" placeholder="Initial Stock Qty" value={medForm.stock} onChange={(e)=>setMedForm(p=>({...p,stock:e.target.value.replace(/[^0-9]/g,"")}))} />
-                    <input className="px-3 py-2 rounded-md border border-[var(--border-hairline)] bg-transparent text-[var(--text-primary)]" placeholder="Batch Number (e.g., B512)" value={medForm.batch} onChange={(e)=>setMedForm(p=>({...p,batch:e.target.value}))} />
-                    <input className="px-3 py-2 rounded-md border border-[var(--border-hairline)] bg-transparent text-[var(--text-primary)]" placeholder="Expiry (YYYY-MM-DD)" value={medForm.expiry} onChange={(e)=>setMedForm(p=>({...p,expiry:e.target.value}))} />
-                    <input className="px-3 py-2 rounded-md border border-[var(--border-hairline)] bg-transparent text-[var(--text-primary)]" placeholder="Rack Location (e.g., R-04)" value={medForm.rack} onChange={(e)=>setMedForm(p=>({...p,rack:e.target.value}))} />
-                    <div className="md:col-span-2 flex gap-2 justify-end">
-                      <LiquidButton variant="glass" onClick={()=>setShowAddMed(false)}>Cancel</LiquidButton>
-                      <LiquidButton variant="primary" onClick={submitAddMedicine}>Save Medicine</LiquidButton>
-                    </div>
-                  </div>
-                )}
-
-                <div className="mt-3 relative">
-                  <Search className="h-4 w-4 text-[var(--text-secondary)] absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    id="pos-search"
-                    value={posQuery}
-                    onChange={(e) => setPosQuery(e.target.value)}
-                    placeholder="Search brand, barcode, or salt/composition (e.g., Dolo, Augmentin, Paracetamol)"
-                    className="w-full pl-9 pr-3 py-2.5 rounded-md border border-[var(--border-hairline)] bg-transparent text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-emerald-400/30"
-                  />
-                </div>
-
-                {showSubstituteBanner && augmentin && augmentin.stock === 0 && (
-                  <div className="mt-3 rounded-md border border-emerald-300/40 bg-emerald-500/10 p-3">
-                    <div className="text-sm font-medium text-emerald-700 dark:text-emerald-300">Substitute available (same salt: Amoxycillin + Clavulanate 625)</div>
-                    <div className="text-[11px] text-[var(--text-secondary)] mt-1">Augmentin 625 Duo is out of stock. In-stock alternatives:</div>
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      {substitutes.map((s) => (
-                        <LiquidButton key={s.id} variant="glass" onClick={() => addToCart(s)} className="px-3 py-1.5 text-sm">
-                          <Plus className="h-3.5 w-3.5" /> Add {s.brand}
-                        </LiquidButton>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-2">
-                  {posResults.map((it) => {
-                    const inCart = cartQtyByItemId.get(it.id) ?? 0;
-                    const available = it.stock - inCart;
-                    return (
-                      <button
-                        key={it.id}
-                        onClick={() => addToCart(it)}
-                        disabled={available <= 0}
-                        className={cn(
-                          "text-left rounded-md border p-3 hover:bg-white/10",
-                          available <= 0 ? "border-[var(--border-hairline)] opacity-60" : "border-[var(--border-hairline)] bg-transparent"
-                        )}
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div>
-                            <div className="text-sm font-medium text-[var(--text-primary)]">{it.brand}</div>
-                            <div className="text-[11px] text-[var(--text-secondary)]">{it.salt}</div>
-                          </div>
-                          <div className="text-sm font-semibold text-[var(--text-primary)] tabular-nums">{fmtINR(it.mrp)}</div>
-                        </div>
-                        <div className="mt-2 flex items-center justify-between text-[11px]">
-                          <span className={cn("px-2 py-0.5 rounded-full border", available <= 0 ? "border-rose-300/40 text-rose-600 dark:text-rose-300" : "border-[var(--border-hairline)] text-[var(--text-secondary)]")}>
-                            {it.stock <= 0 ? "Out of stock" : available <= 0 ? "Max Stock in Cart" : `Stock: ${available}`}
-                          </span>
-                          <span className="text-[var(--text-secondary)]">FEFO: {it.batch} • Exp {it.expiry}</span>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4">
-                <div className="flex items-center justify-between">
-                  <div className="text-sm font-semibold text-[var(--text-primary)]">Current Bill</div>
-                  <LiquidButton variant="danger" onClick={resetCart} disabled={posCart.length === 0} className="px-2 py-1 text-xs">
-                    <RotateCcw className="h-3.5 w-3.5" /> Reset Cart
-                  </LiquidButton>
-                </div>
-                <div className="mt-3 space-y-2">
-                  {posCart.length === 0 && <div className="text-sm text-[var(--text-secondary)]">No items added yet.</div>}
-                  {posCart.map((l) => {
-                    const inv = app.inventory.find((i) => i.id === l.itemId);
-                    const canInc = inv ? (cartQtyByItemId.get(l.itemId) ?? 0) < inv.stock : false;
-                    return (
-                      <div key={l.itemId} className="flex items-center justify-between border border-[var(--border-hairline)] rounded-md px-3 py-2 gap-2">
-                        <div className="min-w-0 flex-1">
-                          <div className="text-sm text-[var(--text-primary)] truncate">{l.brand}</div>
-                          <div className="text-[11px] text-[var(--text-secondary)]">Batch {l.batch}</div>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <div className="flex items-center rounded-md border border-[var(--border-hairline)] overflow-hidden">
-                            <button onClick={() => decCartItem(l.itemId)} className="px-2 py-1 hover:bg-white/10 text-[var(--text-primary)]">-</button>
-                            <span className="px-2 py-1 min-w-[2rem] text-center tabular-nums text-[var(--text-primary)]">{l.qty}</span>
-                            <button onClick={() => incCartItem(l.itemId)} disabled={!canInc} className="px-2 py-1 hover:bg-white/10 text-[var(--text-primary)] disabled:opacity-40">+</button>
-                          </div>
-                          <div className="text-sm font-medium text-[var(--text-primary)] tabular-nums w-20 text-right">{fmtINR(l.lineTotal)}</div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                <div className="mt-4 border-t border-[var(--border-hairline)] pt-3 space-y-2 text-sm">
-                  <div className="flex justify-between text-[var(--text-secondary)]"><span>Subtotal</span><span className="tabular-nums">{fmtINR(cartSubtotal)}</span></div>
-                  <div className="flex justify-between text-[var(--text-secondary)]"><span>GST (CGST+SGST)</span><span className="tabular-nums">{fmtINR(Math.round(gstTotal))}</span></div>
-                  <div className="flex justify-between text-[var(--text-primary)] font-semibold"><span>Total</span><span className="tabular-nums">{fmtINR(Math.round(cartTotal))}</span></div>
-                </div>
-
-                <div className="mt-4 space-y-2">
-                  <label className="text-[11px] text-[var(--text-secondary)]">Customer (optional)</label>
-                  <input value={customerName} onChange={(e) => setCustomerName(e.target.value)} className="w-full px-3 py-2 rounded-md border border-[var(--border-hairline)] bg-transparent text-[var(--text-primary)]" placeholder="Walk-in / Name" />
-                  <label className="text-[11px] text-[var(--text-secondary)]">Customer WhatsApp Number</label>
-                  <div className="flex">
-                    <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-[var(--border-hairline)] bg-white/5 text-[var(--text-secondary)] text-sm">+91</span>
-                    <input
-                      type="tel"
-                      maxLength={10}
-                      value={customerPhone}
-                      onChange={(e) => setCustomerPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
-                      className="w-full px-3 py-2 rounded-r-md border border-[var(--border-hairline)] bg-transparent text-[var(--text-primary)]"
-                      placeholder="e.g., 9820451290"
-                    />
-                  </div>
-                  <label className="text-[11px] text-[var(--text-secondary)]">Payment Mode</label>
-                  <div className="grid grid-cols-3 gap-2">
-                    {(["UPI", "Cash", "Credit"] as const).map((m) => (
-                      <button key={m} onClick={() => setPaymentMode(m)} className={cn("px-2 py-2 rounded-md border text-sm", paymentMode === m ? "border-emerald-300/50 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" : "border-[var(--border-hairline)] text-[var(--text-secondary)]")}>
-                        {m}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <LiquidButton variant="primary" onClick={completeBill} disabled={posCart.length === 0} className="mt-4 w-full">
-                  <CheckCircle2 className="h-4 w-4" /> Complete Bill & Send on WhatsApp
+                <LiquidButton variant="glass" onClick={() => setActive("inventory")} className="px-3 py-2">
+                  Go to Inventory
                 </LiquidButton>
               </div>
+
+              {showSubstituteBanner && (
+                <div className="rounded-lg border border-amber-300/40 bg-amber-500/10 p-3 flex items-start gap-3">
+                  <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-300 mt-0.5" />
+                  <div className="flex-1">
+                    <div className="text-sm font-medium text-[var(--text-primary)]">Out of Stock Alert + Substitute Suggestion</div>
+                    <div className="text-[11px] text-[var(--text-secondary)] mt-1">
+                      {augmentin && augmentin.stock === 0
+                        ? "Augmentin 625 Duo is out of stock. Suggest salt-matched alternatives (same salt: Amoxycillin + Clavulanic Acid)."
+                        : "Check salt-matched substitutes if your searched item is unavailable."}
+                    </div>
+                    {substitutes.length > 0 && (
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {substitutes.map((s2) => (
+                          <button
+                            key={s2.id}
+                            onClick={() => addToCart(s2)}
+                            className="px-2 py-1 rounded-md border border-[var(--border-hairline)] bg-white/5 hover:bg-white/10 text-sm text-[var(--text-primary)]"
+                          >
+                            Add {s2.brand} ({s2.stock} left)
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                <div className="lg:col-span-2">
+                  <Card
+                    title="Medicine Search (Barcode / Name / Salt)"
+                    right={
+                      <div className="hidden sm:flex items-center gap-2 text-[11px] text-[var(--text-secondary)] font-mono">
+                        <span className="px-2 py-1 rounded border border-[var(--border-hairline)] bg-white/5">Barcode-first POS</span>
+                        <span className="px-2 py-1 rounded border border-[var(--border-hairline)] bg-white/5">FEFO</span>
+                      </div>
+                    }
+                  >
+                    <div className="relative">
+                      <Search className="h-4 w-4 text-[var(--text-secondary)] absolute left-3 top-3" />
+                      <input
+                        id="pos-search"
+                        value={posQuery}
+                        onChange={(e) => setPosQuery(e.target.value)}
+                        placeholder="Search brand / salt / scan barcode…"
+                        className="w-full h-11 pl-9 pr-3 rounded-md bg-[var(--bg-canvas)] border border-[var(--border-hairline)] text-sm text-[var(--text-primary)]"
+                      />
+                    </div>
+
+                    <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {posResults.map((it) => {
+                        const inCart = cartQtyByItemId.get(it.id) ?? 0;
+                        const available = it.stock - inCart;
+                        const d = daysUntil(it.expiry);
+                        const fefoSoon = d <= 30;
+                        return (
+                          <div key={it.id} className={cn("rounded-md border p-3 bg-[var(--bg-canvas)]", available <= 0 ? "opacity-60 border-[var(--border-hairline)]" : "border-[var(--border-hairline)]")}> 
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <div className="text-sm font-medium text-[var(--text-primary)] truncate">{it.brand}</div>
+                                <div className="text-[11px] text-[var(--text-secondary)] truncate">{it.salt}</div>
+                                <div className="mt-1 text-[11px] text-[var(--text-secondary)] tabular-nums">Batch {it.batch} • Rack {it.rack} • Exp {it.expiry}</div>
+                              </div>
+                              <div className="text-right">
+                                <div className="text-sm font-semibold text-[var(--text-primary)] tabular-nums">{fmtINR(it.mrp)}</div>
+                                <div className={cn("text-[11px] tabular-nums", available <= 0 ? "text-rose-600 dark:text-rose-300" : "text-[var(--text-secondary)]")}>{available <= 0 ? "Out of Stock" : `Available: ${available}`}</div>
+                              </div>
+                            </div>
+                            <div className="mt-3 flex items-center justify-between gap-2">
+                              {fefoSoon ? (
+                                <span className="px-2 py-0.5 rounded-full border border-amber-300/40 text-amber-600 dark:text-amber-300 text-[11px]">FEFO • {d}d</span>
+                              ) : (
+                                <span className="px-2 py-0.5 rounded-full border border-[var(--border-hairline)] text-[var(--text-secondary)] text-[11px]">In Stock</span>
+                              )}
+                              <LiquidButton variant="primary" className="px-3 py-2 text-sm min-h-[44px]" onClick={() => addToCart(it)} disabled={available <= 0}>
+                                {available <= 0 ? "Unavailable" : "Add to Bill"}
+                              </LiquidButton>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </Card>
+                </div>
+
+                <div className="hidden lg:block">
+                  <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4">
+                    <div className="flex items-center justify-between">
+                      <div className="text-sm font-semibold text-[var(--text-primary)]">Current Bill</div>
+                      <LiquidButton variant="danger" onClick={resetCart} disabled={posCart.length === 0} className="px-2 py-1 text-xs">
+                        <RotateCcw className="h-3.5 w-3.5" /> Reset Cart
+                      </LiquidButton>
+                    </div>
+                    <div className="mt-3 space-y-2">
+                      {posCart.length === 0 && <div className="text-sm text-[var(--text-secondary)]">No items added yet.</div>}
+                      {posCart.map((l) => {
+                        const inv = app.inventory.find((i) => i.id === l.itemId);
+                        const canInc = inv ? (cartQtyByItemId.get(l.itemId) ?? 0) < inv.stock : false;
+                        return (
+                          <div key={l.itemId} className="flex items-center justify-between border border-[var(--border-hairline)] rounded-md px-3 py-2 gap-2">
+                            <div className="min-w-0 flex-1">
+                              <div className="text-sm text-[var(--text-primary)] truncate">{l.brand}</div>
+                              <div className="text-[11px] text-[var(--text-secondary)]">{l.batch} • {fmtINR(l.mrp)}</div>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <button onClick={() => decCartItem(l.itemId)} className="px-2 py-1 border border-[var(--border-hairline)] rounded-md min-w-[36px] min-h-[36px]">-</button>
+                              <span className="tabular-nums text-sm w-6 text-center">{l.qty}</span>
+                              <button onClick={() => incCartItem(l.itemId)} disabled={!canInc} className="px-2 py-1 border border-[var(--border-hairline)] rounded-md disabled:opacity-40 min-w-[36px] min-h-[36px]">+</button>
+                              <button onClick={() => removeCartItem(l.itemId)} className="px-2 py-1 text-rose-600 dark:text-rose-300 min-w-[36px] min-h-[36px]">✕</button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    <div className="mt-4 border-t border-[var(--border-hairline)] pt-3 space-y-2 text-sm">
+                      <div className="flex justify-between"><span className="text-[var(--text-secondary)]">Subtotal</span><span className="tabular-nums text-[var(--text-primary)]">{fmtINR(cartSubtotal)}</span></div>
+                      <div className="flex justify-between"><span className="text-[var(--text-secondary)]">GST (split CGST+SGST)</span><span className="tabular-nums text-[var(--text-primary)]">{fmtINR(gstTotal)}</span></div>
+                      <div className="flex justify-between font-semibold"><span className="text-[var(--text-primary)]">Total</span><span className="tabular-nums text-[var(--text-primary)]">{fmtINR(cartTotal)}</span></div>
+                    </div>
+
+                    <div className="mt-4 space-y-2">
+                      <label className="text-[11px] text-[var(--text-secondary)]">Customer (optional)</label>
+                      <input value={customerName} onChange={(e) => setCustomerName(e.target.value)} className="w-full px-3 py-2 rounded-md border border-[var(--border-hairline)] bg-transparent text-[var(--text-primary)]" placeholder="Walk-in / Name" />
+                      <label className="text-[11px] text-[var(--text-secondary)]">Customer WhatsApp Number</label>
+                      <div className="flex">
+                        <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-[var(--border-hairline)] bg-white/5 text-[var(--text-secondary)] text-sm">+91</span>
+                        <input value={posCustomerPhone} onChange={(e) => setPosCustomerPhone(e.target.value)} className="w-full px-3 py-2 rounded-r-md border border-[var(--border-hairline)] bg-transparent text-[var(--text-primary)]" placeholder="9xxxxxxxxx" />
+                      </div>
+                    </div>
+
+                    <div className="mt-4">
+                      <div className="text-[11px] text-[var(--text-secondary)] mb-2">Payment Mode</div>
+                      <div className="grid grid-cols-3 gap-2">
+                        {(["UPI", "Cash", "Credit"] as const).map((m) => (
+                          <button
+                            key={m}
+                            onClick={() => setPaymentMode(m)}
+                            className={cn(
+                              "px-2 py-2 rounded-md border text-sm min-h-[44px]",
+                              paymentMode === m ? "border-emerald-300/60 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" : "border-[var(--border-hairline)] text-[var(--text-secondary)]"
+                            )}
+                          >
+                            {m}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <LiquidButton variant="primary" onClick={completeBill} disabled={posCart.length === 0} className="mt-4 w-full min-h-[44px]">
+                      <CheckCircle2 className="h-4 w-4" /> Complete Bill & Send on WhatsApp
+                    </LiquidButton>
+                  </div>
+                </div>
+              </div>
+
+              {posCart.length > 0 && (
+                <div className="lg:hidden fixed bottom-16 inset-x-3 z-40 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)]/95 backdrop-blur-xl shadow-xl p-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="text-sm text-[var(--text-primary)]">
+                      <span className="font-semibold">{posCart.reduce((s,l)=>s+l.qty,0)} Items</span>
+                      <span className="text-[var(--text-secondary)]"> • </span>
+                      <span className="font-semibold">{fmtINR(cartTotal)}</span>
+                    </div>
+                    <LiquidButton variant="primary" onClick={() => setShowMobileBill(true)} className="px-3 py-2 text-sm min-h-[44px]">
+                      View Bill
+                    </LiquidButton>
+                  </div>
+                </div>
+              )}
+
+              {showMobileBill && (
+                <div className="lg:hidden fixed inset-0 z-[70]">
+                  <button className="absolute inset-0 bg-black/40" onClick={() => setShowMobileBill(false)} aria-label="Close bill" />
+                  <div className="absolute bottom-0 inset-x-0 rounded-t-2xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] backdrop-blur-xl p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] max-h-[88vh] overflow-y-auto">
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="text-sm font-semibold text-[var(--text-primary)]">Current Bill</div>
+                      <div className="flex items-center gap-2">
+                        <LiquidButton variant="danger" onClick={() => { resetCart(); }} disabled={posCart.length === 0} className="px-2 py-1 text-xs">
+                          Reset Cart
+                        </LiquidButton>
+                        <button onClick={() => setShowMobileBill(false)} className="p-2 rounded-md hover:bg-white/10"><X className="h-4 w-4 text-[var(--text-secondary)]" /></button>
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      {posCart.length === 0 && <div className="text-sm text-[var(--text-secondary)]">No items added yet.</div>}
+                      {posCart.map((l) => {
+                        const inv = app.inventory.find((i) => i.id === l.itemId);
+                        const canInc = inv ? (cartQtyByItemId.get(l.itemId) ?? 0) < inv.stock : false;
+                        return (
+                          <div key={l.itemId} className="flex items-center justify-between border border-[var(--border-hairline)] rounded-md px-3 py-2 gap-2">
+                            <div className="min-w-0 flex-1">
+                              <div className="text-sm text-[var(--text-primary)] truncate">{l.brand}</div>
+                              <div className="text-[11px] text-[var(--text-secondary)]">{l.batch} • {fmtINR(l.mrp)}</div>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <button onClick={() => decCartItem(l.itemId)} className="px-2 py-1 border border-[var(--border-hairline)] rounded-md min-w-[40px] min-h-[40px]">-</button>
+                              <span className="tabular-nums text-sm w-6 text-center">{l.qty}</span>
+                              <button onClick={() => incCartItem(l.itemId)} disabled={!canInc} className="px-2 py-1 border border-[var(--border-hairline)] rounded-md disabled:opacity-40 min-w-[40px] min-h-[40px]">+</button>
+                              <button onClick={() => removeCartItem(l.itemId)} className="px-2 py-1 text-rose-600 dark:text-rose-300 min-w-[40px] min-h-[40px]">✕</button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <div className="mt-4 border-t border-[var(--border-hairline)] pt-3 space-y-2 text-sm">
+                      <div className="flex justify-between"><span className="text-[var(--text-secondary)]">Subtotal</span><span className="tabular-nums text-[var(--text-primary)]">{fmtINR(cartSubtotal)}</span></div>
+                      <div className="flex justify-between"><span className="text-[var(--text-secondary)]">GST</span><span className="tabular-nums text-[var(--text-primary)]">{fmtINR(gstTotal)}</span></div>
+                      <div className="flex justify-between font-semibold"><span className="text-[var(--text-primary)]">Total</span><span className="tabular-nums text-[var(--text-primary)]">{fmtINR(cartTotal)}</span></div>
+                    </div>
+                    <div className="mt-4 space-y-2">
+                      <label className="text-[11px] text-[var(--text-secondary)]">Customer (optional)</label>
+                      <input value={customerName} onChange={(e) => setCustomerName(e.target.value)} className="w-full px-3 py-2 rounded-md border border-[var(--border-hairline)] bg-transparent text-[var(--text-primary)]" placeholder="Walk-in / Name" />
+                      <label className="text-[11px] text-[var(--text-secondary)]">+91 WhatsApp</label>
+                      <div className="flex">
+                        <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-[var(--border-hairline)] bg-white/5 text-[var(--text-secondary)] text-sm">+91</span>
+                        <input value={posCustomerPhone} onChange={(e) => setPosCustomerPhone(e.target.value)} className="w-full px-3 py-2 rounded-r-md border border-[var(--border-hairline)] bg-transparent text-[var(--text-primary)]" placeholder="9xxxxxxxxx" />
+                      </div>
+                    </div>
+                    <div className="mt-4">
+                      <div className="text-[11px] text-[var(--text-secondary)] mb-2">Payment Mode</div>
+                      <div className="grid grid-cols-3 gap-2">
+                        {(["UPI", "Cash", "Credit"] as const).map((m) => (
+                          <button
+                            key={m}
+                            onClick={() => setPaymentMode(m)}
+                            className={cn(
+                              "px-2 py-2 rounded-md border text-sm min-h-[44px]",
+                              paymentMode === m ? "border-emerald-300/60 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" : "border-[var(--border-hairline)] text-[var(--text-secondary)]"
+                            )}
+                          >
+                            {m}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <LiquidButton variant="primary" onClick={() => { completeBill(); setShowMobileBill(false); }} disabled={posCart.length === 0} className="mt-4 w-full min-h-[44px]">
+                      <CheckCircle2 className="h-4 w-4" /> Complete Bill & Send on WhatsApp
+                    </LiquidButton>
+                  </div>
+                </div>
+              )}
             </div>
           )}
-
           {/* Inventory */}
           {active === "inventory" && (
             <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4">
@@ -634,31 +748,40 @@ export default function HomePage() {
               </div>
 
               <div className="mt-4 overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="text-left text-[11px] text-[var(--text-secondary)] border-b border-[var(--border-hairline)]">
-                      <th className="py-2 pr-3">Brand</th><th className="py-2 pr-3">Salt</th><th className="py-2 pr-3">Batch</th><th className="py-2 pr-3">Rack</th><th className="py-2 pr-3">Expiry</th><th className="py-2 pr-3">Stock</th><th className="py-2 pr-3">MRP</th><th className="py-2 pr-3">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredInventory.map((it) => {
-                      const d = daysUntil(it.expiry);
-                      const expBadge = d <= 7 ? "border-rose-300/40 text-rose-600 dark:text-rose-300" : d <= 30 ? "border-amber-300/40 text-amber-600 dark:text-amber-300" : "border-emerald-300/40 text-emerald-600 dark:text-emerald-300";
-                      return (
-                        <tr key={it.id} className="border-b border-[var(--border-hairline)]">
-                          <td className="py-2 pr-3 text-[var(--text-primary)]">{it.brand}</td>
-                          <td className="py-2 pr-3 text-[var(--text-secondary)]">{it.salt}</td>
-                          <td className="py-2 pr-3 text-[var(--text-secondary)] tabular-nums">{it.batch}</td>
-                          <td className="py-2 pr-3 text-[var(--text-secondary)]">{it.rack}</td>
-                          <td className="py-2 pr-3"><span className={cn("px-2 py-0.5 rounded-full border text-[11px] tabular-nums", expBadge)}>{d >= 0 ? `${d}d` : "Expired"}</span></td>
-                          <td className="py-2 pr-3 tabular-nums text-[var(--text-primary)]">{it.stock}</td>
-                          <td className="py-2 pr-3 tabular-nums text-[var(--text-primary)]">{fmtINR(it.mrp)}</td>
-                          <td className="py-2 pr-3"><div className="flex gap-2"><LiquidButton variant="glass" className="px-2 py-1 text-[11px]">Distributor Return</LiquidButton><LiquidButton variant="glass" className="px-2 py-1 text-[11px]">Reorder PO</LiquidButton></div></td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+                <div className="overflow-x-auto -mx-3 px-3 md:mx-0 md:px-0">
+                  <table className="w-full text-sm min-w-[760px]">
+                    <thead>
+                      <tr className="text-left text-[11px] text-[var(--text-secondary)] border-b border-[var(--border-hairline)]">
+                        <th className="py-2 pr-3 whitespace-nowrap">Brand</th>
+                        <th className="py-2 pr-3 whitespace-nowrap">Salt</th>
+                        <th className="py-2 pr-3 whitespace-nowrap">Batch</th>
+                        <th className="py-2 pr-3 whitespace-nowrap">Rack</th>
+                        <th className="py-2 pr-3 whitespace-nowrap">Expiry</th>
+                        <th className="py-2 pr-3 whitespace-nowrap">Stock</th>
+                        <th className="py-2 pr-3 whitespace-nowrap">MRP</th>
+                        <th className="py-2 pr-3 whitespace-nowrap">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredInventory.map((it) => {
+                        const d = daysUntil(it.expiry);
+                        const expBadge = d <= 7 ? "border-rose-300/40 text-rose-600 dark:text-rose-300" : d <= 30 ? "border-amber-300/40 text-amber-600 dark:text-amber-300" : "border-emerald-300/40 text-emerald-600 dark:text-emerald-300";
+                        return (
+                          <tr key={it.id} className="border-b border-[var(--border-hairline)]">
+                            <td className="py-2 pr-3 text-[var(--text-primary)] whitespace-nowrap">{it.brand}</td>
+                            <td className="py-2 pr-3 text-[var(--text-secondary)] whitespace-nowrap">{it.salt}</td>
+                            <td className="py-2 pr-3 text-[var(--text-secondary)] tabular-nums whitespace-nowrap">{it.batch}</td>
+                            <td className="py-2 pr-3 text-[var(--text-secondary)] whitespace-nowrap">{it.rack}</td>
+                            <td className="py-2 pr-3 whitespace-nowrap"><span className={cn("px-2 py-0.5 rounded-full border text-[11px] tabular-nums", expBadge)}>{d >= 0 ? `${d}d` : "Expired"}</span></td>
+                            <td className="py-2 pr-3 tabular-nums text-[var(--text-primary)] whitespace-nowrap">{it.stock}</td>
+                            <td className="py-2 pr-3 tabular-nums text-[var(--text-primary)] whitespace-nowrap">{fmtINR(it.mrp)}</td>
+                            <td className="py-2 pr-3 whitespace-nowrap"><div className="flex gap-2"><LiquidButton variant="glass" className="px-2 py-1 text-[11px]">Return</LiquidButton><LiquidButton variant="glass" className="px-2 py-1 text-[11px]">Reorder</LiquidButton></div></td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
           )}
