@@ -189,12 +189,12 @@ export default function HomePage() {
   ];
 
   const salesMix = [
-    { name: "Acute/OTC", value: 46, color: "#10b981" },
-    { name: "Chronic", value: 38, color: "#22d3ee" },
+    { name: "Acute/OTC", value: 46, color: "#3b82f6" },
+    { name: "Chronic", value: 38, color: "#06b6d4" },
     { name: "Wellness", value: 16, color: "#f59e0b" },
   ];
   const payMix = [
-    { name: "UPI", value: 58, color: "#10b981" },
+    { name: "UPI", value: 58, color: "#3b82f6" },
     { name: "Cash", value: 30, color: "#64748b" },
     { name: "Credit", value: 12, color: "#f43f5e" },
   ];
@@ -390,11 +390,11 @@ export default function HomePage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-6 gap-3">
                 {[
-                  { title: "Today's Revenue", value: mounted ? fmtINR(revenueToday) : "₹48,920", note: "+14.2% vs yesterday", tone: "emerald" },
+                  { title: "Today's Revenue", value: mounted ? fmtINR(revenueToday) : "₹48,920", note: "+14.2% vs yesterday", tone: "blue" },
                   { title: "Bills Processed Today", value: mounted ? String(billsCountToday) : "142", note: "Avg checkout: 22 sec • Peak: 6–9 PM", tone: "slate" },
                   { title: "Critical Expiries (< 30d)", value: mounted ? `${criticalExpiries.length} Batches` : "4 Batches", note: mounted ? `${fmtINR(criticalValueAtRisk)} at risk` : "₹6,450 at risk", tone: "rose", onClick: () => setActive("inventory") },
                   { title: "Stockout & Low Stock", value: mounted ? `${lowOrOut.length} SKUs` : "5 SKUs", note: mounted ? `${saltSubstitutesReady} Salt Substitutes Ready` : "3 Salt Substitutes Ready", tone: "amber" },
-                  { title: "WhatsApp Digital Share", value: `${digitalSharePct}%`, note: `${refillsDue} Chronic Refills Due`, tone: "emerald" },
+                  { title: "WhatsApp Digital Share", value: `${digitalSharePct}%`, note: `${refillsDue} Chronic Refills Due`, tone: "blue" },
                   { title: "Pending Credit & Deliveries", value: fmtINR(pendingCredit), note: `${activeDeliveries} Active Home Deliveries`, tone: "slate" },
                 ].map((k) => (
                   <button
@@ -407,7 +407,7 @@ export default function HomePage() {
                   >
                     <div className="text-[11px] text-[var(--text-secondary)]">{k.title}</div>
                     <div className="mt-1 text-xl font-semibold text-[var(--text-primary)] tabular-nums">{k.value}</div>
-                    <div className={cn("mt-1 text-[11px]", k.tone === "emerald" && "text-emerald-600 dark:text-emerald-300", k.tone === "rose" && "text-rose-600 dark:text-rose-300", k.tone === "amber" && "text-amber-600 dark:text-amber-300", k.tone === "slate" && "text-[var(--text-secondary)]")}>{k.note}</div>
+                    <div className={cn("mt-1 text-[11px]", k.tone === "blue" && "text-blue-600 dark:text-blue-400", k.tone === "rose" && "text-rose-600 dark:text-rose-300", k.tone === "amber" && "text-amber-600 dark:text-amber-300", k.tone === "slate" && "text-[var(--text-secondary)]")}>{k.note}</div>
                   </button>
                 ))}
               </div>
@@ -418,7 +418,7 @@ export default function HomePage() {
                     <div className="text-sm font-semibold text-[var(--text-primary)]">Hourly Peak-Rush Throughput & Latency</div>
                     <div className="text-[11px] text-[var(--text-secondary)]">Emerald bars + dashed cyan 0ms latency line.</div>
                   </div>
-                  <div className="text-[11px] px-2 py-1 rounded-full border border-emerald-300/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">0ms lag</div>
+                  <div className="text-[11px] px-2 py-1 rounded-full border border-blue-500/30 bg-blue-500/10 text-blue-600 dark:text-blue-400">0ms lag</div>
                 </div>
                 <div className="h-64 mt-3">
                   <ResponsiveContainer width="100%" height="100%">
@@ -427,11 +427,11 @@ export default function HomePage() {
                       <YAxis tick={{ fontSize: 11, fill: "var(--text-secondary)" }} />
                       <Tooltip content={<GlassTooltip />} />
                       <Bar dataKey="bills" fill="url(#barGrad)" radius={[6, 6, 0, 0]} />
-                      <Line type="monotone" dataKey="lag" stroke="#22d3ee" strokeDasharray="6 4" strokeWidth={2} dot={false} />
+                      <Line type="monotone" dataKey="lag" stroke="#38bdf8" strokeDasharray="6 4" strokeWidth={2} dot={false} />
                       <defs>
                         <linearGradient id="barGrad" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor="#10b981" stopOpacity={0.9} />
-                          <stop offset="100%" stopColor="#10b981" stopOpacity={0.35} />
+                          <stop offset="0%" stopColor="#3b82f6" stopOpacity={0.9} />
+                          <stop offset="100%" stopColor="#1d4ed8" stopOpacity={0.35} />
                         </linearGradient>
                       </defs>
                     </ComposedChart>
@@ -449,12 +449,12 @@ export default function HomePage() {
                     </div>
                     <div className="text-[11px] text-rose-700/80 dark:text-rose-300/80 mt-1">Prevent losses on near-expiry inventory.</div>
                   </button>
-                  <button onClick={() => setActive("whatsapp")} className="text-left rounded-md border border-emerald-300/30 bg-emerald-500/10 p-3 hover:bg-emerald-500/20 transition-colors group">
-                    <div className="flex items-center justify-between text-emerald-700 dark:text-emerald-300 text-sm font-medium">
-                      <span className="flex items-center gap-2"><Send className="h-4 w-4" /> Send refill reminders</span>
+                  <button onClick={() => setActive("whatsapp")} className="text-left rounded-md border border-blue-500/30 bg-blue-500/10 p-3 hover:bg-blue-500/20 transition-colors group">
+                    <div className="flex items-center justify-between text-blue-700 dark:text-blue-300 text-sm font-medium">
+                      <span className="flex items-center gap-2"><Send className="h-4 w-4" /> Send WhatsApp Refill Reminders</span>
                       <ArrowUpRight className="h-4 w-4 opacity-70 group-hover:opacity-100" />
                     </div>
-                    <div className="text-[11px] text-emerald-700/80 dark:text-emerald-300/80 mt-1">Recover chronic revenue in 1 click.</div>
+                    <div className="text-[11px] text-blue-700/80 dark:text-blue-300/80 mt-1">Recover chronic revenue in 1 click.</div>
                   </button>
                   <button onClick={() => setActive("importer")} className="text-left rounded-md border border-[var(--border-hairline)] bg-white/5 p-3 hover:bg-white/10 transition-colors group">
                     <div className="flex items-center justify-between text-[var(--text-primary)] text-sm font-medium">
@@ -481,8 +481,8 @@ export default function HomePage() {
               </div>
 
               {showSubstituteBanner && (
-                <div className="rounded-lg border border-amber-300/40 bg-amber-500/10 p-3 flex items-start gap-3">
-                  <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-300 mt-0.5" />
+                <div className="rounded-lg border border-blue-500/30 bg-blue-500/10 p-3 flex items-start gap-3">
+                  <AlertTriangle className="h-4 w-4 text-blue-600 dark:text-blue-400 mt-0.5" />
                   <div className="flex-1">
                     <div className="text-sm font-medium text-[var(--text-primary)]">Out of Stock Alert + Substitute Suggestion</div>
                     <div className="text-[11px] text-[var(--text-secondary)] mt-1">
@@ -496,7 +496,7 @@ export default function HomePage() {
                           <button
                             key={s2.id}
                             onClick={() => addToCart(s2)}
-                            className="px-2 py-1 rounded-md border border-[var(--border-hairline)] bg-white/5 hover:bg-white/10 text-sm text-[var(--text-primary)]"
+                            className="px-2 py-1 rounded-md border border-blue-500/30 bg-blue-500/10 hover:bg-blue-500/20 text-sm text-blue-700 dark:text-blue-300"
                           >
                             Add {s2.brand} ({s2.stock} left)
                           </button>
@@ -620,7 +620,7 @@ export default function HomePage() {
                             onClick={() => setPaymentMode(m)}
                             className={cn(
                               "px-2 py-2 rounded-md border text-sm min-h-[44px]",
-                              paymentMode === m ? "border-emerald-300/60 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" : "border-[var(--border-hairline)] text-[var(--text-secondary)]"
+                              paymentMode === m ? "border-blue-500/50 bg-blue-500/12 text-blue-600 dark:text-blue-400" : "border-[var(--border-hairline)] text-[var(--text-secondary)]"
                             )}
                           >
                             {m}
@@ -708,7 +708,7 @@ export default function HomePage() {
                             onClick={() => setPaymentMode(m)}
                             className={cn(
                               "px-2 py-2 rounded-md border text-sm min-h-[44px]",
-                              paymentMode === m ? "border-emerald-300/60 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" : "border-[var(--border-hairline)] text-[var(--text-secondary)]"
+                              paymentMode === m ? "border-blue-500/50 bg-blue-500/12 text-blue-600 dark:text-blue-400" : "border-[var(--border-hairline)] text-[var(--text-secondary)]"
                             )}
                           >
                             {m}
@@ -765,7 +765,7 @@ export default function HomePage() {
                     <tbody>
                       {filteredInventory.map((it) => {
                         const d = daysUntil(it.expiry);
-                        const expBadge = d <= 7 ? "border-rose-300/40 text-rose-600 dark:text-rose-300" : d <= 30 ? "border-amber-300/40 text-amber-600 dark:text-amber-300" : "border-emerald-300/40 text-emerald-600 dark:text-emerald-300";
+                        const expBadge = d <= 7 ? "border-rose-300/40 text-rose-600 dark:text-rose-300" : d <= 30 ? "border-amber-300/40 text-amber-600 dark:text-amber-300" : "border-slate-400/40 text-slate-600 dark:text-slate-300";
                         return (
                           <tr key={it.id} className="border-b border-[var(--border-hairline)]">
                             <td className="py-2 pr-3 text-[var(--text-primary)] whitespace-nowrap">{it.brand}</td>
@@ -834,7 +834,7 @@ export default function HomePage() {
                       <div><div className="text-sm font-medium text-[var(--text-primary)]">{r.patientName}</div><div className="text-[11px] text-[var(--text-secondary)]">{r.medicine} • Due in {r.dueInDays} day(s)</div></div>
                       {r.status === "Pending" ? (
                         <LiquidButton variant="primary" onClick={() => app.markRefillSent(r.id)} className="px-3 py-1.5 text-sm"><Send className="h-3.5 w-3.5" /> Send Reminder</LiquidButton>
-                      ) : (<span className="px-2 py-1 rounded-full border border-emerald-300/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[11px]">Sent ✓</span>)}
+                      ) : (<span className="px-2 py-1 rounded-full border border-blue-500/30 bg-blue-500/10 text-blue-600 dark:text-blue-400 text-[11px]">Sent ✓</span>)}
                     </div>
                   ))}
                 </div>
@@ -847,7 +847,7 @@ export default function HomePage() {
                       <div className="flex items-center justify-between"><div><div className="text-sm font-medium text-[var(--text-primary)]">{d.customerName}</div><div className="text-[11px] text-[var(--text-secondary)]">{d.orderId} • {d.address}</div></div><Truck className="h-4 w-4 text-[var(--text-secondary)]" /></div>
                       <div className="mt-2 flex flex-wrap gap-2">
                         {(["Received", "Packed", "Out for Delivery", "Delivered"] as Delivery["status"][]).map((st) => (
-                          <button key={st} onClick={() => app.updateDeliveryStatus(d.id, st)} className={cn("px-2 py-1 rounded-md border text-[11px]", d.status === st ? "border-emerald-300/50 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" : "border-[var(--border-hairline)] text-[var(--text-secondary)]")}>{st}</button>
+                          <button key={st} onClick={() => app.updateDeliveryStatus(d.id, st)} className={cn("px-2 py-1 rounded-md border text-[11px]", d.status === st ? "border-blue-500/50 bg-blue-500/12 text-blue-600 dark:text-blue-400" : "border-[var(--border-hairline)] text-[var(--text-secondary)]")}>{st}</button>
                         ))}
                       </div>
                     </div>

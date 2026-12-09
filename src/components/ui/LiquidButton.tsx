@@ -20,11 +20,11 @@ export default function LiquidButton({
 
   const styles: Record<Variant, string> = {
     primary:
-      "border-emerald-300/60 bg-emerald-500/20 text-emerald-900 hover:bg-emerald-500/30 dark:border-emerald-300/20 dark:bg-emerald-400/10 dark:text-emerald-200",
+      "border-blue-400/40 bg-blue-600/85 text-white hover:bg-blue-600 dark:bg-blue-500/80 dark:hover:bg-blue-500 shadow-[0_0_20px_rgba(59,130,246,0.28)]",
     glass:
       "border-[var(--border-hairline)] bg-[var(--glass-bg)] text-[var(--text-primary)] hover:bg-white/60 dark:hover:bg-white/10",
     status:
-      "border-emerald-300/60 bg-emerald-500/15 text-emerald-800 hover:bg-emerald-500/25 dark:border-emerald-300/20 dark:text-emerald-200",
+      "border-blue-500/30 bg-blue-500/10 text-blue-600 hover:bg-blue-500/20 dark:text-blue-400",
     danger:
       "border-rose-300/60 bg-rose-500/15 text-rose-800 hover:bg-rose-500/25 dark:border-rose-300/20 dark:text-rose-200",
   };

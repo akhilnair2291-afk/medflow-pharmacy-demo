@@ -62,7 +62,7 @@ export default function Sidebar({
         <div className="h-14 px-3 border-b border-[var(--border-hairline)] flex items-center justify-between">
           {!collapsed && (
             <div className="flex items-center gap-2">
-              <div className="h-8 w-8 rounded-md bg-emerald-600 text-white grid place-items-center text-sm font-semibold">M</div>
+              <div className="h-8 w-8 rounded-md bg-blue-600 text-white grid place-items-center text-sm font-semibold">M</div>
               <div className="leading-tight">
                 <div className="text-sm font-semibold text-[var(--text-primary)]">MedFlow</div>
                 <div className="text-[11px] text-[var(--text-secondary)]">POS + Pharmacy ERP</div>
@@ -84,12 +84,12 @@ export default function Sidebar({
                 className={cn(
                   "w-full flex items-center gap-3 px-2.5 py-2 rounded-md border text-left transition-colors",
                   isActive
-                    ? "bg-emerald-500/15 border-emerald-300/40 text-[var(--text-primary)] shadow-[0_0_0_1px_rgba(16,185,129,0.25)]"
+                    ? "bg-blue-500/12 border-blue-500/50 text-[var(--text-primary)] shadow-[0_0_0_1px_rgba(59,130,246,0.25)]"
                     : "bg-transparent border-transparent hover:bg-white/10 text-[var(--text-secondary)]"
                 )}
                 title={collapsed ? it.label : undefined}
               >
-                <Icon className={cn("h-4 w-4", isActive ? "text-emerald-400" : "text-[var(--text-secondary)]")} />
+                <Icon className={cn("h-4 w-4", isActive ? "text-blue-500 dark:text-blue-400" : "text-[var(--text-secondary)]")} />
                 {!collapsed && (
                   <>
                     <span className="text-sm flex-1">{it.label}</span>
@@ -134,13 +134,13 @@ export default function Sidebar({
                 }}
                 className={cn(
                   "flex flex-col items-center justify-center gap-1 text-[10px] min-h-[44px]",
-                  isActive ? "text-emerald-600 dark:text-emerald-300" : "text-[var(--text-secondary)]"
+                  isActive ? "text-blue-600 dark:text-blue-400" : "text-[var(--text-secondary)]"
                 )}
               >
                 <span className="relative">
                   <Icon className="h-5 w-5" />
                   {b.key === "pos" && mobileCartCount > 0 && (
-                    <span className="absolute -top-2 -right-2 h-4 min-w-4 px-1 rounded-full bg-emerald-600 text-white text-[9px] grid place-items-center">
+                    <span className="absolute -top-2 -right-2 h-4 min-w-4 px-1 rounded-full bg-blue-600 text-white text-[9px] grid place-items-center">
                       {mobileCartCount}
                     </span>
                   )}

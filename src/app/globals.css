@@ -3,29 +3,29 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --bg-canvas: #f6f8fa;
+  --bg-canvas: #f8fafc;
   --bg-surface: #ffffff;
   --bg-elevated: #ffffff;
-  --border-hairline: rgba(15, 23, 42, 0.10);
+  --border-hairline: rgba(15, 23, 42, 0.12);
   --text-primary: #0f172a;
   --text-secondary: #475569;
   --glass-bg: rgba(255, 255, 255, 0.65);
   --glass-border: rgba(255, 255, 255, 0.55);
   --glass-highlight: rgba(255, 255, 255, 0.45);
-  --accent: #059669;
+  --accent: #2563eb;
 }
 
 .dark {
-  --bg-canvas: #090d16;
-  --bg-surface: rgba(17, 24, 39, 0.80);
-  --bg-elevated: rgba(17, 24, 39, 0.72);
-  --border-hairline: rgba(255, 255, 255, 0.08);
+  --bg-canvas: #000000;
+  --bg-surface: rgba(10, 10, 12, 0.9);
+  --bg-elevated: #121216;
+  --border-hairline: rgba(255, 255, 255, 0.09);
   --text-primary: #e5e7eb;
   --text-secondary: #9ca3af;
-  --glass-bg: rgba(17, 24, 39, 0.55);
-  --glass-border: rgba(255, 255, 255, 0.10);
-  --glass-highlight: rgba(255, 255, 255, 0.16);
-  --accent: #34d399;
+  --glass-bg: rgba(10, 10, 12, 0.6);
+  --glass-border: rgba(255, 255, 255, 0.1);
+  --glass-highlight: rgba(255, 255, 255, 0.14);
+  --accent: #3b82f6;
 }
 
 @theme inline {

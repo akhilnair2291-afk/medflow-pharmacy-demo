@@ -61,7 +61,7 @@ export default function TopBar() {
                   }}
                   className={cn(
                     "w-full text-left px-3 py-2 hover:bg-white/60 dark:hover:bg-white/10",
-                    sp.id === selectedStoreId && "bg-emerald-500/10"
+                    sp.id === selectedStoreId && "bg-blue-500/10"
                   )}
                 >
                   <div className="text-sm text-[var(--text-primary)]">{sp.name}</div>
