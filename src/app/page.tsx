@@ -21,6 +21,8 @@ import {
 } from "lucide-react";
 import {
   ResponsiveContainer,
+  AreaChart,
+  Area,
   ComposedChart,
   Bar,
   Line,
@@ -30,6 +32,7 @@ import {
   PieChart,
   Pie,
   Cell,
+  CartesianGrid,
 } from "recharts";
 import type { Bill, BillLine, Delivery, InventoryItem, ImportRow } from "@/lib/types";
 
@@ -149,10 +152,129 @@ export default function HomePage() {
     return app.bills.filter((b) => b.createdAt.slice(0, 10) === todayStr);
   }, [app.bills, mounted, todayStr]);
 
-  const revenueToday = useMemo(() => todayBills.reduce((s, b) => s + b.total, 0), [todayBills]);
+  type StoreProfileKey = "wf-mulund" | "united" | "green-colony";
+  const storeProfilesConfig: Record<StoreProfileKey, {
+    revenueBase: number;
+    revenueNote: string;
+    billsBase: number;
+    billsNote: string;
+    hourly: { hour: string; today: number; yesterday: number }[];
+    salesMix: { name: string; value: number; color: string }[];
+    payMix: { name: string; value: number; color: string }[];
+  }> = {
+    "wf-mulund": {
+      revenueBase: 68450,
+      revenueNote: "+18.4% vs yesterday",
+      billsBase: 312,
+      billsNote: "Avg checkout: 19 sec • Peak: 8–11 PM",
+      hourly: [
+        { hour: "8 AM", today: 22, yesterday: 18 },
+        { hour: "9 AM", today: 28, yesterday: 24 },
+        { hour: "10 AM", today: 35, yesterday: 30 },
+        { hour: "11 AM", today: 52, yesterday: 46 },
+        { hour: "12 PM", today: 44, yesterday: 40 },
+        { hour: "1 PM", today: 30, yesterday: 28 },
+        { hour: "4 PM", today: 26, yesterday: 22 },
+        { hour: "5 PM", today: 34, yesterday: 30 },
+        { hour: "6 PM", today: 46, yesterday: 40 },
+        { hour: "7 PM", today: 56, yesterday: 50 },
+        { hour: "8 PM", today: 62, yesterday: 54 },
+        { hour: "9 PM", today: 60, yesterday: 52 },
+        { hour: "10 PM", today: 58, yesterday: 50 },
+        { hour: "11 PM", today: 50, yesterday: 44 },
+      ],
+      salesMix: [
+        { name: "Chronic", value: 42, color: "#3b82f6" },
+        { name: "Acute/OTC", value: 35, color: "#06b6d4" },
+        { name: "Wellness", value: 23, color: "#f59e0b" },
+      ],
+      payMix: [
+        { name: "UPI", value: 64, color: "#3b82f6" },
+        { name: "Cash", value: 28, color: "#64748b" },
+        { name: "Credit", value: 8, color: "#f43f5e" },
+      ],
+    },
+    united: {
+      revenueBase: 48920,
+      revenueNote: "+14.2% vs yesterday",
+      billsBase: 184,
+      billsNote: "Avg checkout: 22 sec • Peak: 6–9 PM",
+      hourly: [
+        { hour: "8 AM", today: 10, yesterday: 8 },
+        { hour: "9 AM", today: 14, yesterday: 12 },
+        { hour: "10 AM", today: 18, yesterday: 16 },
+        { hour: "11 AM", today: 22, yesterday: 20 },
+        { hour: "12 PM", today: 20, yesterday: 18 },
+        { hour: "1 PM", today: 16, yesterday: 14 },
+        { hour: "4 PM", today: 18, yesterday: 16 },
+        { hour: "5 PM", today: 26, yesterday: 22 },
+        { hour: "6 PM", today: 42, yesterday: 36 },
+        { hour: "7 PM", today: 50, yesterday: 44 },
+        { hour: "8 PM", today: 54, yesterday: 46 },
+        { hour: "9:30 PM", today: 40, yesterday: 34 },
+      ],
+      salesMix: [
+        { name: "Acute/OTC", value: 46, color: "#3b82f6" },
+        { name: "Chronic", value: 38, color: "#06b6d4" },
+        { name: "Wellness", value: 16, color: "#f59e0b" },
+      ],
+      payMix: [
+        { name: "UPI", value: 58, color: "#3b82f6" },
+        { name: "Cash", value: 30, color: "#64748b" },
+        { name: "Credit", value: 12, color: "#f43f5e" },
+      ],
+    },
+    "green-colony": {
+      revenueBase: 21340,
+      revenueNote: "+9.6% vs yesterday",
+      billsBase: 96,
+      billsNote: "Avg checkout: 25 sec • Peak: 7–9 PM",
+      hourly: [
+        { hour: "8 AM", today: 6, yesterday: 5 },
+        { hour: "9 AM", today: 12, yesterday: 10 },
+        { hour: "10 AM", today: 16, yesterday: 14 },
+        { hour: "11 AM", today: 18, yesterday: 16 },
+        { hour: "12 PM", today: 14, yesterday: 12 },
+        { hour: "1 PM", today: 8, yesterday: 7 },
+        { hour: "4 PM", today: 6, yesterday: 5 },
+        { hour: "5 PM", today: 10, yesterday: 8 },
+        { hour: "6 PM", today: 12, yesterday: 10 },
+        { hour: "7 PM", today: 18, yesterday: 15 },
+        { hour: "8 PM", today: 20, yesterday: 17 },
+        { hour: "9 PM", today: 14, yesterday: 12 },
+      ],
+      salesMix: [
+        { name: "Chronic", value: 52, color: "#3b82f6" },
+        { name: "Acute/OTC", value: 36, color: "#06b6d4" },
+        { name: "Wellness", value: 12, color: "#f59e0b" },
+      ],
+      payMix: [
+        { name: "UPI", value: 44, color: "#3b82f6" },
+        { name: "Cash", value: 38, color: "#64748b" },
+        { name: "Credit", value: 18, color: "#f43f5e" },
+      ],
+    },
+  };
+  const storeKey = (app.selectedStoreId as StoreProfileKey) in storeProfilesConfig ? (app.selectedStoreId as StoreProfileKey) : "united";
+  const profileCfg = storeProfilesConfig[storeKey];
+  const revenueToday = mounted ? profileCfg.revenueBase + todayBills.reduce((s, b) => s + b.total, 0) : profileCfg.revenueBase;
   const billsCountToday = mounted
-    ? todayBills.length + app.pendingQueue.filter((b) => b.createdAt.slice(0, 10) === todayStr).length
-    : 0;
+    ? profileCfg.billsBase + todayBills.length + app.pendingQueue.filter((b) => b.createdAt.slice(0, 10) === todayStr).length
+    : profileCfg.billsBase;
+
+  const hourlyData = useMemo(() => {
+    const base = profileCfg.hourly.map((h) => ({ hour: h.hour, today: h.today, yesterday: h.yesterday, bills: h.today }));
+    if (base.length === 0) return base;
+    const extraBills = Math.max(0, billsCountToday - profileCfg.billsBase);
+    if (extraBills <= 0) return base;
+    const idx = base.length - 1;
+    const bumped = [...base];
+    bumped[idx] = { ...bumped[idx], today: bumped[idx].today + extraBills, bills: bumped[idx].bills + extraBills };
+    return bumped;
+  }, [profileCfg.hourly, billsCountToday, profileCfg.billsBase]);
+
+  const salesMix = profileCfg.salesMix;
+  const payMix = profileCfg.payMix;
 
   const criticalExpiries = useMemo(() => {
     if (!mounted) return [];
@@ -161,43 +283,15 @@ export default function HomePage() {
       .filter((it) => it.d >= 0 && it.d <= 30);
   }, [app.inventory, mounted]);
   const criticalValueAtRisk = useMemo(() => criticalExpiries.reduce((s, it) => s + it.stock * it.mrp, 0), [criticalExpiries]);
-
   const lowOrOut = useMemo(() => app.inventory.filter((it) => it.stock <= 5), [app.inventory]);
   const saltSubstitutesReady = useMemo(() => {
     const outSalts = new Set(app.inventory.filter((i) => i.stock === 0).map((i) => i.salt));
     return app.inventory.filter((i) => i.stock > 0 && outSalts.has(i.salt)).length;
   }, [app.inventory]);
-
   const digitalSharePct = 92;
   const refillsDue = app.refills.filter((r) => r.status === "Pending").length;
   const pendingCredit = app.credit.reduce((s, u) => s + u.amount, 0);
   const activeDeliveries = app.deliveries.filter((d) => d.status !== "Delivered").length;
-
-  const hourlyData = [
-    { hour: "8 AM", bills: 8, lag: 0 },
-    { hour: "9 AM", bills: 18, lag: 0 },
-    { hour: "10 AM", bills: 28, lag: 0 },
-    { hour: "11 AM", bills: 35, lag: 0 },
-    { hour: "12 PM", bills: 32, lag: 0 },
-    { hour: "1 PM", bills: 26, lag: 0 },
-    { hour: "4 PM", bills: 20, lag: 0 },
-    { hour: "5 PM", bills: 24, lag: 0 },
-    { hour: "6 PM", bills: 42, lag: 0 },
-    { hour: "7 PM", bills: 46, lag: 0 },
-    { hour: "8 PM", bills: 40, lag: 0 },
-    { hour: "9 PM", bills: 30, lag: 0 },
-  ];
-
-  const salesMix = [
-    { name: "Acute/OTC", value: 46, color: "#3b82f6" },
-    { name: "Chronic", value: 38, color: "#06b6d4" },
-    { name: "Wellness", value: 16, color: "#f59e0b" },
-  ];
-  const payMix = [
-    { name: "UPI", value: 58, color: "#3b82f6" },
-    { name: "Cash", value: 30, color: "#64748b" },
-    { name: "Credit", value: 12, color: "#f43f5e" },
-  ];
 
   const cartQtyByItemId = useMemo(() => {
     const m = new Map<string, number>();
@@ -390,8 +484,8 @@ export default function HomePage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-6 gap-3">
                 {[
-                  { title: "Today's Revenue", value: mounted ? fmtINR(revenueToday) : "₹48,920", note: "+14.2% vs yesterday", tone: "blue" },
-                  { title: "Bills Processed Today", value: mounted ? String(billsCountToday) : "142", note: "Avg checkout: 22 sec • Peak: 6–9 PM", tone: "slate" },
+                  { title: "Today's Revenue", value: mounted ? fmtINR(revenueToday) : fmtINR(profileCfg.revenueBase), note: profileCfg.revenueNote, tone: "blue" },
+                  { title: "Bills Processed Today", value: mounted ? String(billsCountToday) : String(profileCfg.billsBase), note: profileCfg.billsNote, tone: "slate" },
                   { title: "Critical Expiries (< 30d)", value: mounted ? `${criticalExpiries.length} Batches` : "4 Batches", note: mounted ? `${fmtINR(criticalValueAtRisk)} at risk` : "₹6,450 at risk", tone: "rose", onClick: () => setActive("inventory") },
                   { title: "Stockout & Low Stock", value: mounted ? `${lowOrOut.length} SKUs` : "5 SKUs", note: mounted ? `${saltSubstitutesReady} Salt Substitutes Ready` : "3 Salt Substitutes Ready", tone: "amber" },
                   { title: "WhatsApp Digital Share", value: `${digitalSharePct}%`, note: `${refillsDue} Chronic Refills Due`, tone: "blue" },
@@ -413,28 +507,37 @@ export default function HomePage() {
               </div>
 
               <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
                   <div>
-                    <div className="text-sm font-semibold text-[var(--text-primary)]">Hourly Peak-Rush Throughput & Latency</div>
-                    <div className="text-[11px] text-[var(--text-secondary)]">Emerald bars + dashed cyan 0ms latency line.</div>
+                    <div className="text-sm font-semibold text-[var(--text-primary)]">Hourly Revenue & Peak-Rush Flow</div>
+                    <div className="text-[11px] text-[var(--text-secondary)]">Today vs yesterday (₹) with live rush boost.</div>
                   </div>
-                  <div className="text-[11px] px-2 py-1 rounded-full border border-blue-500/30 bg-blue-500/10 text-blue-600 dark:text-blue-400">0ms lag</div>
+                  <div className="text-[11px] px-2 py-1 rounded-full border border-blue-500/30 bg-blue-500/10 text-blue-600 dark:text-blue-400">Live</div>
                 </div>
                 <div className="h-64 mt-3">
                   <ResponsiveContainer width="100%" height="100%">
-                    <ComposedChart data={hourlyData}>
-                      <XAxis dataKey="hour" tick={{ fontSize: 11, fill: "var(--text-secondary)" }} />
-                      <YAxis tick={{ fontSize: 11, fill: "var(--text-secondary)" }} />
-                      <Tooltip content={<GlassTooltip />} />
-                      <Bar dataKey="bills" fill="url(#barGrad)" radius={[6, 6, 0, 0]} />
-                      <Line type="monotone" dataKey="lag" stroke="#38bdf8" strokeDasharray="6 4" strokeWidth={2} dot={false} />
+                    <AreaChart data={hourlyData}>
                       <defs>
-                        <linearGradient id="barGrad" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor="#3b82f6" stopOpacity={0.9} />
-                          <stop offset="100%" stopColor="#1d4ed8" stopOpacity={0.35} />
+                        <linearGradient id="todayAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#3b82f6" stopOpacity={0.35} />
+                          <stop offset="100%" stopColor="#3b82f6" stopOpacity={0.0} />
                         </linearGradient>
                       </defs>
-                    </ComposedChart>
+                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.25)" />
+                      <XAxis dataKey="hour" tick={{ fontSize: 10, fill: "var(--text-secondary)" }} />
+                      <YAxis tick={{ fontSize: 10, fill: "var(--text-secondary)" }} tickFormatter={(v)=>`₹${Number(v).toLocaleString("en-IN")}`} width={64} />
+                      <Tooltip
+                        contentStyle={{ background: "var(--bg-elevated)", border: "1px solid var(--border-hairline)", borderRadius: 8 }}
+                        formatter={(value: any, name: any) => {
+                          if (name === "today") return [`₹${Number(value).toLocaleString("en-IN")}`, "Today Live ₹"];
+                          if (name === "yesterday") return [`₹${Number(value).toLocaleString("en-IN")}`, "Yesterday ₹"];
+                          return [value, name];
+                        }}
+                        labelStyle={{ color: "var(--text-secondary)" }}
+                      />
+                      <Area type="monotone" dataKey="yesterday" stroke="#64748b" strokeDasharray="4 4" fill="none" strokeWidth={2} dot={false} />
+                      <Area type="monotone" dataKey="today" stroke="#3b82f6" strokeWidth={2.5} fill="url(#todayAreaGrad)" activeDot={{ r: 5, fill: "#3b82f6" }} />
+                    </AreaChart>
                   </ResponsiveContainer>
                 </div>
               </div>
