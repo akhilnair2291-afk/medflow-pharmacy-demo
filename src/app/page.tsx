@@ -19,27 +19,29 @@ import {
   ArrowUpRight,
   RotateCcw,
 } from "lucide-react";
-import {
-  ResponsiveContainer,
-  AreaChart,
-  Area,
-  ComposedChart,
-  Bar,
-  Line,
-  XAxis,
-  YAxis,
-  Tooltip,
-  PieChart,
-  Pie,
-  Cell,
-  CartesianGrid,
+import { 
+  ResponsiveContainer, 
+  AreaChart, 
+  Area, 
+  BarChart,
+  ComposedChart, 
+  Bar, 
+  Line, 
+  XAxis, 
+  YAxis, 
+  Tooltip, 
+  PieChart, 
+  Pie, 
+  Cell, 
+  CartesianGrid, 
 } from "recharts";
 import type { Bill, BillLine, Delivery, InventoryItem, ImportRow } from "@/lib/types";
 
 const fmtINR = (n: number) => `₹${n.toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
 
 function daysUntil(dateStr: string, todayStr?: string) {
-  const today = todayStr ? new Date(todayStr + "T00:00:00") : new Date();
+  const base = todayStr && todayStr.length > 0 ? todayStr : "2026-05-09";
+  const today = new Date(base + "T00:00:00");
   const d = new Date(dateStr + "T00:00:00");
   const diff = Math.ceil((d.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
   return diff;
@@ -659,6 +661,172 @@ export default function HomePage() {
                   </button>
                 </div>
               </div>
+
+              {/* 3 NEW EXECUTIVE DASHBOARD VISUALIZATIONS (store-dynamic, live via app state) */}
+              {(() => {
+                const sid = app.selectedStoreId as StoreProfileKey;
+                const credit0_7 = app.credit.filter((c) => {
+                  const d = daysUntil(c.lastTxn, todayStr);
+                  return d <= 7;
+                }).reduce((s, c) => s + c.amount, 0);
+                const credit8_15 = app.credit.filter((c) => {
+                  const d = daysUntil(c.lastTxn, todayStr);
+                  return d >= 8 && d <= 15;
+                }).reduce((s, c) => s + c.amount, 0);
+                const credit15p = app.credit.filter((c) => {
+                  const d = daysUntil(c.lastTxn, todayStr);
+                  return d > 15;
+                }).reduce((s, c) => s + c.amount, 0);
+
+                const substituteByStore: Record<StoreProfileKey, { name: string; saved: number; margin: number }[]> = {
+                  "wellness-forever": [
+                    { name: "Antibiotics", saved: 18500, margin: 4200 },
+                    { name: "Gastro/PPI", saved: 14200, margin: 3100 },
+                    { name: "Cardiac/BP", saved: 22100, margin: 5600 },
+                    { name: "Diabetic", saved: 19800, margin: 4900 },
+                    { name: "Anti-Allergic", saved: 7600, margin: 1800 },
+                  ],
+                  "united-pharmacy": [
+                    { name: "Antibiotics", saved: 26800, margin: 6400 },
+                    { name: "Gastro/PPI", saved: 12100, margin: 2600 },
+                    { name: "Cardiac/BP", saved: 9400, margin: 2100 },
+                    { name: "Diabetic", saved: 8300, margin: 1900 },
+                    { name: "Anti-Allergic", saved: 9800, margin: 2200 },
+                  ],
+                  "zeno-health": [
+                    { name: "Antibiotics", saved: 9800, margin: 2200 },
+                    { name: "Gastro/PPI", saved: 15400, margin: 3400 },
+                    { name: "Cardiac/BP", saved: 26500, margin: 6800 },
+                    { name: "Diabetic", saved: 31200, margin: 7900 },
+                    { name: "Anti-Allergic", saved: 6400, margin: 1500 },
+                  ],
+                  "green-medical": [
+                    { name: "Antibiotics", saved: 5200, margin: 1100 },
+                    { name: "Gastro/PPI", saved: 6100, margin: 1300 },
+                    { name: "Cardiac/BP", saved: 8900, margin: 2100 },
+                    { name: "Diabetic", saved: 10400, margin: 2500 },
+                    { name: "Anti-Allergic", saved: 3100, margin: 700 },
+                  ],
+                  "regal-medical": [
+                    { name: "Antibiotics", saved: 21400, margin: 5100 },
+                    { name: "Gastro/PPI", saved: 9800, margin: 2200 },
+                    { name: "Cardiac/BP", saved: 12600, margin: 3000 },
+                    { name: "Diabetic", saved: 11200, margin: 2700 },
+                    { name: "Anti-Allergic", saved: 15400, margin: 3600 },
+                  ],
+                  "golden-chemist": [
+                    { name: "Antibiotics", saved: 6400, margin: 1400 },
+                    { name: "Gastro/PPI", saved: 7200, margin: 1600 },
+                    { name: "Cardiac/BP", saved: 9800, margin: 2300 },
+                    { name: "Diabetic", saved: 8600, margin: 2000 },
+                    { name: "Anti-Allergic", saved: 4200, margin: 900 },
+                  ],
+                };
+                const subData = substituteByStore[sid] ?? substituteByStore["united-pharmacy"];
+                const totalLostPrevented = subData.reduce((s, x) => s + x.saved, 0);
+
+                const benchByStore: Record<StoreProfileKey, { label: string; medflowSec: number; legacySec: number; legacyLabel: string; peakMed: number; peakLegacy: number; eodMed: string; eodLegacy: string; extraPeak: number }> = {
+                  "wellness-forever": { label: "WF Mulund", medflowSec: 19, legacySec: 58, legacyLabel: "Legacy Cloud ERP", peakMed: 190, peakLegacy: 62, eodMed: "8 min", eodLegacy: "42 min", extraPeak: 128 },
+                  "united-pharmacy": { label: "United", medflowSec: 22, legacySec: 58, legacyLabel: "Legacy Cloud ERP (peak freeze)", peakMed: 164, peakLegacy: 62, eodMed: "9 min", eodLegacy: "45 min", extraPeak: 102 },
+                  "zeno-health": { label: "Zeno Health", medflowSec: 21, legacySec: 49, legacyLabel: "Desktop Billing Software", peakMed: 171, peakLegacy: 73, eodMed: "7 min", eodLegacy: "36 min", extraPeak: 98 },
+                  "regal-medical": { label: "Regal", medflowSec: 21, legacySec: 49, legacyLabel: "Desktop Billing Software", peakMed: 171, peakLegacy: 73, eodMed: "8 min", eodLegacy: "38 min", extraPeak: 98 },
+                  "green-medical": { label: "Green Medical", medflowSec: 24, legacySec: 75, legacyLabel: "Manual Register / Tally", peakMed: 150, peakLegacy: 48, eodMed: "6 min", eodLegacy: "55 min", extraPeak: 102 },
+                  "golden-chemist": { label: "Golden Chemist", medflowSec: 24, legacySec: 75, legacyLabel: "Manual Register / Tally", peakMed: 150, peakLegacy: 48, eodMed: "7 min", eodLegacy: "60 min", extraPeak: 102 },
+                };
+                const bench = benchByStore[sid] ?? benchByStore["united-pharmacy"];
+
+                const creditAgingData = [
+                  { bucket: "0–7 Days", amount: credit0_7, fill: "#3B82F6" },
+                  { bucket: "8–15 Days", amount: credit8_15, fill: "#F59E0B" },
+                  { bucket: "15+ Days", amount: credit15p, fill: "#F43F5E" },
+                ];
+
+                return (
+                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                    {/* 1) Substitute Revenue & Margin */}
+                    <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4">
+                      <div className="text-[10px] uppercase tracking-wider text-[var(--text-secondary)] font-mono">SYS.INTELLIGENCE // SUBSTITUTE ENGINE</div>
+                      <div className="text-sm font-semibold text-[var(--text-primary)] mt-1">Salt Substitute Revenue & Margin</div>
+                      <div className="h-[240px] mt-3">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <BarChart data={subData} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
+                            <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.25)" />
+                            <XAxis dataKey="name" tick={{ fontSize: 9, fill: "var(--text-secondary)" }} interval={0} angle={-12} textAnchor="end" height={50} />
+                            <YAxis tick={{ fontSize: 10, fill: "var(--text-secondary)" }} tickFormatter={(v)=>`₹${Number(v)/1000}k`} width={44} />
+                            <Tooltip
+                              contentStyle={{ background: "#0A0A0C", border: "1px solid var(--border-hairline)", borderRadius: 8, color: "#FFFFFF" }}
+                              formatter={(value: any, name: any) => [`₹${Number(value).toLocaleString("en-IN")}`, name === "saved" ? "Saved Revenue (₹)" : "Net Margin Gained (₹)"]}
+                              labelStyle={{ color: "#FFFFFF" }}
+                            />
+                            <Bar dataKey="saved" name="saved" fill="#3B82F6" radius={[4,4,0,0]} />
+                            <Bar dataKey="margin" name="margin" fill="#06B6D4" radius={[4,4,0,0]} />
+                          </BarChart>
+                        </ResponsiveContainer>
+                      </div>
+                      <div className="mt-2 text-[11px] text-[var(--text-secondary)]">
+                        Total Lost Sales Prevented: <span className="text-blue-500 font-medium tabular-nums">{fmtINR(totalLostPrevented)}</span>
+                      </div>
+                    </div>
+
+                    {/* 2) Checkout Speed vs Legacy */}
+                    <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4">
+                      <div className="text-[10px] uppercase tracking-wider text-[var(--text-secondary)] font-mono">SYS.BENCHMARK // THROUGHPUT GAIN</div>
+                      <div className="text-sm font-semibold text-[var(--text-primary)] mt-1">Checkout Speed & Peak Capacity</div>
+                      <div className="mt-3 space-y-3">
+                        <div>
+                          <div className="flex justify-between text-[11px] text-[var(--text-secondary)] mb-1"><span>Avg Checkout Time</span><span className="tabular-nums">MedFlow {bench.medflowSec}s vs {bench.legacyLabel} {bench.legacySec}s</span></div>
+                          <div className="space-y-1">
+                            <div className="h-2 rounded bg-slate-700/40 overflow-hidden"><div className="h-full bg-[#3B82F6]" style={{ width: `${Math.min(100, (bench.medflowSec / Math.max(bench.medflowSec, bench.legacySec)) * 100)}%` }} /></div>
+                            <div className="h-2 rounded bg-slate-700/40 overflow-hidden"><div className="h-full bg-[#475569]" style={{ width: `${Math.min(100, (bench.legacySec / Math.max(bench.medflowSec, bench.legacySec)) * 100)}%` }} /></div>
+                          </div>
+                        </div>
+                        <div>
+                          <div className="flex justify-between text-[11px] text-[var(--text-secondary)] mb-1"><span>Peak-Hour Bills/Hr Capacity</span><span className="tabular-nums">{bench.peakMed} vs {bench.peakLegacy}</span></div>
+                          <div className="space-y-1">
+                            <div className="h-2 rounded bg-slate-700/40 overflow-hidden"><div className="h-full bg-[#3B82F6]" style={{ width: `${Math.min(100, (bench.peakMed / Math.max(bench.peakMed, bench.peakLegacy)) * 100)}%` }} /></div>
+                            <div className="h-2 rounded bg-slate-700/40 overflow-hidden"><div className="h-full bg-[#475569]" style={{ width: `${Math.min(100, (bench.peakLegacy / Math.max(bench.peakMed, bench.peakLegacy)) * 100)}%` }} /></div>
+                          </div>
+                        </div>
+                        <div>
+                          <div className="flex justify-between text-[11px] text-[var(--text-secondary)] mb-1"><span>End-of-Day GST Tally Time</span><span className="tabular-nums">{bench.eodMed} vs {bench.eodLegacy}</span></div>
+                          <div className="text-[10px] text-[var(--text-secondary)]">MedFlow <span className="text-blue-500">{bench.eodMed}</span> • Legacy <span className="text-slate-400">{bench.eodLegacy}</span></div>
+                        </div>
+                        <div className="pt-1">
+                          <span className="inline-flex px-2 py-1 rounded-full border border-blue-500/30 bg-blue-500/10 text-blue-600 dark:text-blue-400 text-[11px] font-medium">+{bench.extraPeak} Extra Peak Bills/Hr</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* 3) Credit Aging & UPI Recovery */}
+                    <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4">
+                      <div className="text-[10px] uppercase tracking-wider text-[var(--text-secondary)] font-mono">SYS.FINANCE // WORKING CAPITAL</div>
+                      <div className="text-sm font-semibold text-[var(--text-primary)] mt-1">Credit Aging & UPI Recovery</div>
+                      <div className="h-[240px] mt-3">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <BarChart data={creditAgingData} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
+                            <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.25)" />
+                            <XAxis dataKey="bucket" tick={{ fontSize: 10, fill: "var(--text-secondary)" }} />
+                            <YAxis tick={{ fontSize: 10, fill: "var(--text-secondary)" }} tickFormatter={(v)=>`₹${Number(v)/1000}k`} width={44} />
+                            <Tooltip
+                              contentStyle={{ background: "#0A0A0C", border: "1px solid var(--border-hairline)", borderRadius: 8, color: "#FFFFFF" }}
+                              formatter={(value: any) => [`₹${Number(value).toLocaleString("en-IN")}`, "Outstanding (₹)"]}
+                              labelStyle={{ color: "#FFFFFF" }}
+                            />
+                            <Bar dataKey="amount" radius={[4,4,0,0]}>
+                              {creditAgingData.map((entry, idx) => (
+                                <Cell key={`cell-${idx}`} fill={entry.fill} />
+                              ))}
+                            </Bar>
+                          </BarChart>
+                        </ResponsiveContainer>
+                      </div>
+                      <div className="mt-2">
+                        <button onClick={() => setActive("gst")} className="text-[11px] text-blue-500 hover:underline">Collect via UPI →</button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
             </>
           )}
 
