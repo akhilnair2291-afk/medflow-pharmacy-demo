@@ -19,23 +19,24 @@ import {
   ArrowUpRight,
   RotateCcw,
 } from "lucide-react";
-import { 
-  ResponsiveContainer, 
-  AreaChart, 
-  Area, 
+import {
+  ResponsiveContainer,
+  AreaChart,
+  Area,
   BarChart,
-  ComposedChart, 
-  Bar, 
-  Line, 
-  XAxis, 
-  YAxis, 
-  Tooltip, 
-  PieChart, 
-  Pie, 
-  Cell, 
-  CartesianGrid, 
+  ComposedChart,
+  Bar,
+  Line,
+  XAxis,
+  YAxis,
+  Tooltip,
+  PieChart,
+  Pie,
+  Cell,
+  CartesianGrid,
 } from "recharts";
 import type { Bill, BillLine, Delivery, InventoryItem, ImportRow } from "@/lib/types";
+import { generateMedicineCode } from "@/lib/utils";
 
 const fmtINR = (n: number) => `₹${n.toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
 
@@ -392,15 +393,20 @@ export default function HomePage() {
 
   const posResults = useMemo(() => {
     const q = posQuery.trim().toLowerCase();
-    const list = q
-      ? app.inventory.filter(
-          (it) =>
-            it.brand.toLowerCase().includes(q) ||
-            it.salt.toLowerCase().includes(q) ||
-            (it.barcode ?? "").toLowerCase().includes(q)
-        )
-      : app.inventory.slice(0, 8);
-    return list;
+    if (!q) return app.inventory.slice(0, 8);
+    const codeMatches = app.inventory
+      .filter((it) => (it.code || "").toLowerCase().startsWith(q) || (it.code || "").toLowerCase() === q)
+      .sort((a, b) => (a.code || "").localeCompare(b.code || ""));
+    const rest = app.inventory.filter((it) => {
+      const code = (it.code || "").toLowerCase();
+      if (code.startsWith(q) || code === q) return false;
+      return (
+        it.brand.toLowerCase().includes(q) ||
+        it.salt.toLowerCase().includes(q) ||
+        (it.barcode ?? "").toLowerCase().includes(q)
+      );
+    });
+    return [...codeMatches, ...rest].slice(0, 12);
   }, [posQuery, app.inventory]);
 
   const augmentin = app.inventory.find((i) => i.brand === "Augmentin 625 Duo");
@@ -507,6 +513,7 @@ export default function HomePage() {
       setTimeout(() => setAddMedMsg(""), 2500);
       return;
     }
+    const previewCode = generateMedicineCode(brand || salt, app.inventory.map((i) => i.code).filter(Boolean));
     app.addInventoryItem({
       brand,
       salt,
@@ -520,17 +527,25 @@ export default function HomePage() {
     });
     setMedForm({ brand: "", salt: "", barcode: "", mrp: "", gstPct: "12", stock: "", batch: "", expiry: "", rack: "" });
     setShowAddMed(false);
-    setAddMedMsg("Medicine added successfully.");
-    setTimeout(() => setAddMedMsg(""), 2500);
+    setAddMedMsg(`Added ${brand} • Quick Code: ${previewCode}`);
+    setTimeout(() => setAddMedMsg(""), 3000);
   };
 
   const [invFilter, setInvFilter] = useState<"all" | "exp30" | "low" | "out">("all");
+  const [invQuery, setInvQuery] = useState("");
   const filteredInventory = useMemo(() => {
-    if (invFilter === "exp30") return app.inventory.filter((i) => daysUntil(i.expiry) >= 0 && daysUntil(i.expiry) <= 30);
-    if (invFilter === "low") return app.inventory.filter((i) => i.stock > 0 && i.stock <= 5);
-    if (invFilter === "out") return app.inventory.filter((i) => i.stock === 0);
-    return app.inventory;
-  }, [app.inventory, invFilter]);
+    let list = app.inventory;
+    if (invFilter === "exp30") list = list.filter((i) => daysUntil(i.expiry, todayStr) >= 0 && daysUntil(i.expiry, todayStr) <= 30);
+    else if (invFilter === "low") list = list.filter((i) => i.stock > 0 && i.stock <= 5);
+    else if (invFilter === "out") list = list.filter((i) => i.stock === 0);
+    const q = invQuery.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter((i) =>
+      (i.code || "").toLowerCase().includes(q) ||
+      i.brand.toLowerCase().includes(q) ||
+      i.salt.toLowerCase().includes(q)
+    );
+  }, [app.inventory, invFilter, invQuery, todayStr]);
 
   const loadSampleInvoice = () => {
     const sample: ImportRow[] = [
@@ -542,8 +557,9 @@ export default function HomePage() {
   };
   const confirmImport = () => {
     if (app.importStaging.length === 0) return;
-    const items: InventoryItem[] = app.importStaging.map((r, idx) => ({
+    const items = app.importStaging.map((r, idx) => ({
       id: `imp-${Date.now()}-${idx}`,
+      code: "",
       brand: r.name,
       salt: "Imported (verify)",
       batch: r.batch,
@@ -886,7 +902,7 @@ export default function HomePage() {
                         id="pos-search"
                         value={posQuery}
                         onChange={(e) => setPosQuery(e.target.value)}
-                        placeholder="Search brand / salt / scan barcode…"
+                        placeholder="Search by Quick Code (e.g., DOL-650, AUG-625), brand, or salt..."
                         className="w-full h-11 pl-9 pr-3 rounded-md bg-[var(--bg-canvas)] border border-[var(--border-hairline)] text-sm text-[var(--text-primary)]"
                       />
                     </div>
@@ -901,7 +917,10 @@ export default function HomePage() {
                           <div key={it.id} className={cn("rounded-md border p-3 bg-[var(--bg-canvas)]", available <= 0 ? "opacity-60 border-[var(--border-hairline)]" : "border-[var(--border-hairline)]")}> 
                             <div className="flex items-start justify-between gap-2">
                               <div className="min-w-0">
-                                <div className="text-sm font-medium text-[var(--text-primary)] truncate">{it.brand}</div>
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <span className="px-1.5 py-0.5 rounded border border-blue-500/40 bg-blue-500/10 text-blue-600 dark:text-blue-400 text-[10px] font-mono tabular-nums">{it.code || "—"}</span>
+                                  <div className="text-sm font-medium text-[var(--text-primary)] truncate">{it.brand}</div>
+                                </div>
                                 <div className="text-[11px] text-[var(--text-secondary)] truncate">{it.salt}</div>
                                 <div className="mt-1 text-[11px] text-[var(--text-secondary)] tabular-nums">Batch {it.batch} • Rack {it.rack} • Exp {it.expiry}</div>
                               </div>
@@ -1096,6 +1115,15 @@ export default function HomePage() {
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
                   <LiquidButton variant="glass" onClick={() => { setActive("pos"); setShowAddMed(true); }}>+ Add Medicine</LiquidButton>
+                  <div className="relative min-w-[220px] flex-1 max-w-md">
+                    <Search className="h-4 w-4 text-[var(--text-secondary)] absolute left-2 top-2.5" />
+                    <input
+                      value={invQuery}
+                      onChange={(e) => setInvQuery(e.target.value)}
+                      placeholder="Quick Code / brand / salt…"
+                      className="w-full h-10 pl-8 pr-2 rounded-md bg-[var(--bg-canvas)] border border-[var(--border-hairline)] text-sm text-[var(--text-primary)]"
+                    />
+                  </div>
                   {([
                     ["all", "All"],
                     ["exp30", "Expiring < 30d"],
@@ -1114,6 +1142,7 @@ export default function HomePage() {
                   <table className="w-full text-sm min-w-[760px]">
                     <thead>
                       <tr className="text-left text-[11px] text-[var(--text-secondary)] border-b border-[var(--border-hairline)]">
+                        <th className="py-2 pr-3 whitespace-nowrap">Quick Code</th>
                         <th className="py-2 pr-3 whitespace-nowrap">Brand</th>
                         <th className="py-2 pr-3 whitespace-nowrap">Salt</th>
                         <th className="py-2 pr-3 whitespace-nowrap">Batch</th>
@@ -1130,6 +1159,7 @@ export default function HomePage() {
                         const expBadge = d <= 7 ? "border-rose-300/40 text-rose-600 dark:text-rose-300" : d <= 30 ? "border-amber-300/40 text-amber-600 dark:text-amber-300" : "border-slate-400/40 text-slate-600 dark:text-slate-300";
                         return (
                           <tr key={it.id} className="border-b border-[var(--border-hairline)]">
+                            <td className="py-2 pr-3 whitespace-nowrap"><span className="px-1.5 py-0.5 rounded border border-blue-500/40 bg-blue-500/10 text-blue-600 dark:text-blue-400 text-[10px] font-mono tabular-nums">{it.code || "—"}</span></td>
                             <td className="py-2 pr-3 text-[var(--text-primary)] whitespace-nowrap">{it.brand}</td>
                             <td className="py-2 pr-3 text-[var(--text-secondary)] whitespace-nowrap">{it.salt}</td>
                             <td className="py-2 pr-3 text-[var(--text-secondary)] tabular-nums whitespace-nowrap">{it.batch}</td>

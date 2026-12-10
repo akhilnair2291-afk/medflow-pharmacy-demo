@@ -13,6 +13,7 @@ import {
   CreditEntry,
   ImportRow,
 } from "./types";
+import { generateMedicineCode } from "./utils";
 
 const STORAGE_KEY = "medflow_demo_state_v2";
 
@@ -63,21 +64,31 @@ function makeSeedBills(baseCount: number, storeTag: string): Bill[] {
   return bills;
 }
 
+function ensureCodes(items: InventoryItem[]): InventoryItem[] {
+  const seen: string[] = [];
+  return items.map((it) => {
+    if (it.code && it.code.trim()) { seen.push(it.code); return it; }
+    const c = generateMedicineCode(it.brand || it.salt || "MED", seen);
+    seen.push(c);
+    return { ...it, code: c };
+  });
+}
+
 function buildDefaultDatasets(): Record<StoreId, StoreDataset> {
   return {
     "wellness-forever": {
-      inventory: [
-        { id: "i1", brand: "Dolo 650mg", salt: "Paracetamol 650mg", batch: "WF-B401", rack: "A1", expiry: "2026-12-10", stock: 220, mrp: 30.5, ptr: 22.0, marginPct: 28 },
-        { id: "i2", brand: "Pan-D", salt: "Pantoprazole + Domperidone", batch: "WF-B389", rack: "A2", expiry: "2026-10-15", stock: 0, mrp: 154.0, ptr: 112.0, marginPct: 27 },
-        { id: "i10a", brand: "Pantocid-D", salt: "Pantoprazole + Domperidone", batch: "WF-PD1", rack: "A3", expiry: "2027-01-05", stock: 180, mrp: 149.0, ptr: 108.0, marginPct: 27 },
-        { id: "i10b", brand: "Pan-40", salt: "Pantoprazole 40mg", batch: "WF-P40", rack: "A4", expiry: "2027-02-10", stock: 200, mrp: 52.0, ptr: 38.0, marginPct: 27 },
-        { id: "i3", brand: "Telma 40", salt: "Telmisartan 40mg", batch: "WF-B377", rack: "B1", expiry: "2027-01-20", stock: 160, mrp: 190.0, ptr: 138.0, marginPct: 27 },
-        { id: "i4", brand: "Augmentin 625 Duo", salt: "Amoxycillin + Clavulanate 625", batch: "WF-B402", rack: "B2", expiry: "2026-10-01", stock: 150, mrp: 223.0, ptr: 165.0, marginPct: 26 },
-        { id: "i7", brand: "Glycomet-GP 2", salt: "Glimepiride + Metformin", batch: "WF-B360", rack: "C1", expiry: "2026-12-08", stock: 140, mrp: 165.0, ptr: 120.0, marginPct: 27 },
-        { id: "i8", brand: "Allegra 120", salt: "Fexofenadine 120mg", batch: "WF-B395", rack: "C2", expiry: "2027-02-10", stock: 170, mrp: 218.0, ptr: 160.0, marginPct: 26 },
-        { id: "i9", brand: "Shelcal 500", salt: "Calcium + Vitamin D3", batch: "WF-B388", rack: "C3", expiry: "2026-12-12", stock: 190, mrp: 132.0, ptr: 96.0, marginPct: 27 },
-        { id: "i10", brand: "Ecosprin 75", salt: "Aspirin 75mg", batch: "WF-B370", rack: "D1", expiry: "2026-12-15", stock: 250, mrp: 6.5, ptr: 4.8, marginPct: 26 },
-      ],
+      inventory: ensureCodes([
+        { id: "i1", code: "", brand: "Dolo 650mg", salt: "Paracetamol 650mg", batch: "WF-B401", rack: "A1", expiry: "2026-12-10", stock: 220, mrp: 30.5, ptr: 22.0, marginPct: 28 },
+        { id: "i2", code: "", brand: "Pan-D", salt: "Pantoprazole + Domperidone", batch: "WF-B389", rack: "A2", expiry: "2026-10-15", stock: 0, mrp: 154.0, ptr: 112.0, marginPct: 27 },
+        { id: "i10a", code: "", brand: "Pantocid-D", salt: "Pantoprazole + Domperidone", batch: "WF-PD1", rack: "A3", expiry: "2027-01-05", stock: 180, mrp: 149.0, ptr: 108.0, marginPct: 27 },
+        { id: "i10b", code: "", brand: "Pan-40", salt: "Pantoprazole 40mg", batch: "WF-P40", rack: "A4", expiry: "2027-02-10", stock: 200, mrp: 52.0, ptr: 38.0, marginPct: 27 },
+        { id: "i3", code: "", brand: "Telma 40", salt: "Telmisartan 40mg", batch: "WF-B377", rack: "B1", expiry: "2027-01-20", stock: 160, mrp: 190.0, ptr: 138.0, marginPct: 27 },
+        { id: "i4", code: "", brand: "Augmentin 625 Duo", salt: "Amoxycillin + Clavulanate 625", batch: "WF-B402", rack: "B2", expiry: "2026-10-01", stock: 150, mrp: 223.0, ptr: 165.0, marginPct: 26 },
+        { id: "i7", code: "", brand: "Glycomet-GP 2", salt: "Glimepiride + Metformin", batch: "WF-B360", rack: "C1", expiry: "2026-12-08", stock: 140, mrp: 165.0, ptr: 120.0, marginPct: 27 },
+        { id: "i8", code: "", brand: "Allegra 120", salt: "Fexofenadine 120mg", batch: "WF-B395", rack: "C2", expiry: "2027-02-10", stock: 170, mrp: 218.0, ptr: 160.0, marginPct: 26 },
+        { id: "i9", code: "", brand: "Shelcal 500", salt: "Calcium + Vitamin D3", batch: "WF-B388", rack: "C3", expiry: "2026-12-12", stock: 190, mrp: 132.0, ptr: 96.0, marginPct: 27 },
+        { id: "i10", code: "", brand: "Ecosprin 75", salt: "Aspirin 75mg", batch: "WF-B370", rack: "D1", expiry: "2026-12-15", stock: 250, mrp: 6.5, ptr: 4.8, marginPct: 26 },
+      ]),
       bills: makeSeedBills(55, "WF"),
       pendingQueue: [],
       refills: [
@@ -100,18 +111,18 @@ function buildDefaultDatasets(): Record<StoreId, StoreDataset> {
       importStaging: [],
     },
     "united-pharmacy": {
-      inventory: [
-        { id: "i1", brand: "Dolo 650mg", salt: "Paracetamol 650mg", batch: "UP-B401", rack: "A1", expiry: "2026-12-10", stock: 90, mrp: 30.5, ptr: 22.0, marginPct: 28 },
-        { id: "i2", brand: "Pan-D", salt: "Pantoprazole + Domperidone", batch: "UP-B389", rack: "A2", expiry: "2026-10-15", stock: 70, mrp: 154.0, ptr: 112.0, marginPct: 27 },
-        { id: "i3", brand: "Telma 40", salt: "Telmisartan 40mg", batch: "UP-B377", rack: "B1", expiry: "2027-01-20", stock: 55, mrp: 190.0, ptr: 138.0, marginPct: 27 },
-        { id: "i4", brand: "Augmentin 625 Duo", salt: "Amoxycillin + Clavulanate 625", batch: "UP-B402", rack: "B2", expiry: "2026-10-01", stock: 0, mrp: 223.0, ptr: 165.0, marginPct: 26 },
-        { id: "i5", brand: "Moxikind-CV 625", salt: "Amoxycillin + Clavulanate 625", batch: "UP-B410", rack: "B3", expiry: "2026-12-05", stock: 45, mrp: 209.0, ptr: 154.0, marginPct: 26 },
-        { id: "i6", brand: "Clavam 625", salt: "Amoxycillin + Clavulanate 625", batch: "UP-B415", rack: "B4", expiry: "2026-12-20", stock: 38, mrp: 219.0, ptr: 160.0, marginPct: 27 },
-        { id: "i7", brand: "Glycomet-GP 2", salt: "Glimepiride + Metformin", batch: "UP-B360", rack: "C1", expiry: "2026-12-08", stock: 40, mrp: 165.0, ptr: 120.0, marginPct: 27 },
-        { id: "i8", brand: "Allegra 120", salt: "Fexofenadine 120mg", batch: "UP-B395", rack: "C2", expiry: "2027-02-10", stock: 30, mrp: 218.0, ptr: 160.0, marginPct: 26 },
-        { id: "i9", brand: "Shelcal 500", salt: "Calcium + Vitamin D3", batch: "UP-B388", rack: "C3", expiry: "2026-12-12", stock: 50, mrp: 132.0, ptr: 96.0, marginPct: 27 },
-        { id: "i10", brand: "Ecosprin 75", salt: "Aspirin 75mg", batch: "UP-B370", rack: "D1", expiry: "2026-12-15", stock: 85, mrp: 6.5, ptr: 4.8, marginPct: 26 },
-      ],
+      inventory: ensureCodes([
+        { id: "i1", code: "", brand: "Dolo 650mg", salt: "Paracetamol 650mg", batch: "UP-B401", rack: "A1", expiry: "2026-12-10", stock: 90, mrp: 30.5, ptr: 22.0, marginPct: 28 },
+        { id: "i2", code: "", brand: "Pan-D", salt: "Pantoprazole + Domperidone", batch: "UP-B389", rack: "A2", expiry: "2026-10-15", stock: 70, mrp: 154.0, ptr: 112.0, marginPct: 27 },
+        { id: "i3", code: "", brand: "Telma 40", salt: "Telmisartan 40mg", batch: "UP-B377", rack: "B1", expiry: "2027-01-20", stock: 55, mrp: 190.0, ptr: 138.0, marginPct: 27 },
+        { id: "i4", code: "", brand: "Augmentin 625 Duo", salt: "Amoxycillin + Clavulanate 625", batch: "UP-B402", rack: "B2", expiry: "2026-10-01", stock: 0, mrp: 223.0, ptr: 165.0, marginPct: 26 },
+        { id: "i5", code: "", brand: "Moxikind-CV 625", salt: "Amoxycillin + Clavulanate 625", batch: "UP-B410", rack: "B3", expiry: "2026-12-05", stock: 45, mrp: 209.0, ptr: 154.0, marginPct: 26 },
+        { id: "i6", code: "", brand: "Clavam 625", salt: "Amoxycillin + Clavulanate 625", batch: "UP-B415", rack: "B4", expiry: "2026-12-20", stock: 38, mrp: 219.0, ptr: 160.0, marginPct: 27 },
+        { id: "i7", code: "", brand: "Glycomet-GP 2", salt: "Glimepiride + Metformin", batch: "UP-B360", rack: "C1", expiry: "2026-12-08", stock: 40, mrp: 165.0, ptr: 120.0, marginPct: 27 },
+        { id: "i8", code: "", brand: "Allegra 120", salt: "Fexofenadine 120mg", batch: "UP-B395", rack: "C2", expiry: "2027-02-10", stock: 30, mrp: 218.0, ptr: 160.0, marginPct: 26 },
+        { id: "i9", code: "", brand: "Shelcal 500", salt: "Calcium + Vitamin D3", batch: "UP-B388", rack: "C3", expiry: "2026-12-12", stock: 50, mrp: 132.0, ptr: 96.0, marginPct: 27 },
+        { id: "i10", code: "", brand: "Ecosprin 75", salt: "Aspirin 75mg", batch: "UP-B370", rack: "D1", expiry: "2026-12-15", stock: 85, mrp: 6.5, ptr: 4.8, marginPct: 26 },
+      ]),
       bills: makeSeedBills(45, "UP"),
       pendingQueue: [],
       refills: [
@@ -132,17 +143,17 @@ function buildDefaultDatasets(): Record<StoreId, StoreDataset> {
       importStaging: [],
     },
     "zeno-health": {
-      inventory: [
-        { id: "i1", brand: "Dolo 650mg", salt: "Paracetamol 650mg", batch: "ZH-B401", rack: "A1", expiry: "2026-12-10", stock: 120, mrp: 30.5, ptr: 22.0, marginPct: 28 },
-        { id: "i2", brand: "Pan-D", salt: "Pantoprazole + Domperidone", batch: "ZH-B389", rack: "A2", expiry: "2026-10-15", stock: 90, mrp: 154.0, ptr: 112.0, marginPct: 27 },
-        { id: "i3", brand: "Telma 40", salt: "Telmisartan 40mg", batch: "ZH-B377", rack: "B1", expiry: "2027-01-20", stock: 0, mrp: 190.0, ptr: 138.0, marginPct: 27 },
-        { id: "i3a", brand: "Telmikind 40", salt: "Telmisartan 40mg", batch: "ZH-TK40", rack: "B2", expiry: "2027-03-01", stock: 110, mrp: 85.0, ptr: 62.0, marginPct: 28 },
-        { id: "i3b", brand: "Tazloc 40", salt: "Telmisartan 40mg", batch: "ZH-TZ40", rack: "B3", expiry: "2027-04-15", stock: 95, mrp: 92.0, ptr: 66.0, marginPct: 28 },
-        { id: "i7", brand: "Glycomet-GP 2", salt: "Glimepiride + Metformin", batch: "ZH-B360", rack: "C1", expiry: "2026-12-08", stock: 130, mrp: 165.0, ptr: 120.0, marginPct: 27 },
-        { id: "i8", brand: "Allegra 120", salt: "Fexofenadine 120mg", batch: "ZH-B395", rack: "C2", expiry: "2027-02-10", stock: 60, mrp: 218.0, ptr: 160.0, marginPct: 26 },
-        { id: "i9", brand: "Shelcal 500", salt: "Calcium + Vitamin D3", batch: "ZH-B388", rack: "C3", expiry: "2026-12-12", stock: 100, mrp: 132.0, ptr: 96.0, marginPct: 27 },
-        { id: "i10", brand: "Ecosprin 75", salt: "Aspirin 75mg", batch: "ZH-B370", rack: "D1", expiry: "2026-12-15", stock: 140, mrp: 6.5, ptr: 4.8, marginPct: 26 },
-      ],
+      inventory: ensureCodes([
+        { id: "i1", code: "", brand: "Dolo 650mg", salt: "Paracetamol 650mg", batch: "ZH-B401", rack: "A1", expiry: "2026-12-10", stock: 120, mrp: 30.5, ptr: 22.0, marginPct: 28 },
+        { id: "i2", code: "", brand: "Pan-D", salt: "Pantoprazole + Domperidone", batch: "ZH-B389", rack: "A2", expiry: "2026-10-15", stock: 90, mrp: 154.0, ptr: 112.0, marginPct: 27 },
+        { id: "i3", code: "", brand: "Telma 40", salt: "Telmisartan 40mg", batch: "ZH-B377", rack: "B1", expiry: "2027-01-20", stock: 0, mrp: 190.0, ptr: 138.0, marginPct: 27 },
+        { id: "i3a", code: "", brand: "Telmikind 40", salt: "Telmisartan 40mg", batch: "ZH-TK40", rack: "B2", expiry: "2027-03-01", stock: 110, mrp: 85.0, ptr: 62.0, marginPct: 28 },
+        { id: "i3b", code: "", brand: "Tazloc 40", salt: "Telmisartan 40mg", batch: "ZH-TZ40", rack: "B3", expiry: "2027-04-15", stock: 95, mrp: 92.0, ptr: 66.0, marginPct: 28 },
+        { id: "i7", code: "", brand: "Glycomet-GP 2", salt: "Glimepiride + Metformin", batch: "ZH-B360", rack: "C1", expiry: "2026-12-08", stock: 130, mrp: 165.0, ptr: 120.0, marginPct: 27 },
+        { id: "i8", code: "", brand: "Allegra 120", salt: "Fexofenadine 120mg", batch: "ZH-B395", rack: "C2", expiry: "2027-02-10", stock: 60, mrp: 218.0, ptr: 160.0, marginPct: 26 },
+        { id: "i9", code: "", brand: "Shelcal 500", salt: "Calcium + Vitamin D3", batch: "ZH-B388", rack: "C3", expiry: "2026-12-12", stock: 100, mrp: 132.0, ptr: 96.0, marginPct: 27 },
+        { id: "i10", code: "", brand: "Ecosprin 75", salt: "Aspirin 75mg", batch: "ZH-B370", rack: "D1", expiry: "2026-12-15", stock: 140, mrp: 6.5, ptr: 4.8, marginPct: 26 },
+      ]),
       bills: makeSeedBills(40, "ZH"),
       pendingQueue: [],
       refills: [
@@ -165,16 +176,16 @@ function buildDefaultDatasets(): Record<StoreId, StoreDataset> {
       importStaging: [],
     },
     "green-medical": {
-      inventory: [
-        { id: "i1", brand: "Dolo 650mg", salt: "Paracetamol 650mg", batch: "GM-B401", rack: "A1", expiry: "2026-12-10", stock: 45, mrp: 30.5, ptr: 22.0, marginPct: 28 },
-        { id: "i2", brand: "Pan-D", salt: "Pantoprazole + Domperidone", batch: "GM-B389", rack: "A2", expiry: "2026-10-15", stock: 30, mrp: 154.0, ptr: 112.0, marginPct: 27 },
-        { id: "i3", brand: "Telma 40", salt: "Telmisartan 40mg", batch: "GM-B377", rack: "B1", expiry: "2027-01-20", stock: 25, mrp: 190.0, ptr: 138.0, marginPct: 27 },
-        { id: "i7", brand: "Glycomet-GP 2", salt: "Glimepiride + Metformin", batch: "GM-B360", rack: "C1", expiry: "2026-12-08", stock: 0, mrp: 165.0, ptr: 120.0, marginPct: 27 },
-        { id: "i7a", brand: "Gluconorm-G2", salt: "Glimepiride + Metformin", batch: "GM-GN2", rack: "C2", expiry: "2027-01-10", stock: 40, mrp: 158.0, ptr: 115.0, marginPct: 27 },
-        { id: "i8", brand: "Allegra 120", salt: "Fexofenadine 120mg", batch: "GM-B395", rack: "D1", expiry: "2027-02-10", stock: 20, mrp: 218.0, ptr: 160.0, marginPct: 26 },
-        { id: "i9", brand: "Shelcal 500", salt: "Calcium + Vitamin D3", batch: "GM-B388", rack: "D2", expiry: "2026-12-12", stock: 35, mrp: 132.0, ptr: 96.0, marginPct: 27 },
-        { id: "i10", brand: "Ecosprin 75", salt: "Aspirin 75mg", batch: "GM-B370", rack: "E1", expiry: "2026-12-15", stock: 60, mrp: 6.5, ptr: 4.8, marginPct: 26 },
-      ],
+      inventory: ensureCodes([
+        { id: "i1", code: "", brand: "Dolo 650mg", salt: "Paracetamol 650mg", batch: "GM-B401", rack: "A1", expiry: "2026-12-10", stock: 45, mrp: 30.5, ptr: 22.0, marginPct: 28 },
+        { id: "i2", code: "", brand: "Pan-D", salt: "Pantoprazole + Domperidone", batch: "GM-B389", rack: "A2", expiry: "2026-10-15", stock: 30, mrp: 154.0, ptr: 112.0, marginPct: 27 },
+        { id: "i3", code: "", brand: "Telma 40", salt: "Telmisartan 40mg", batch: "GM-B377", rack: "B1", expiry: "2027-01-20", stock: 25, mrp: 190.0, ptr: 138.0, marginPct: 27 },
+        { id: "i7", code: "", brand: "Glycomet-GP 2", salt: "Glimepiride + Metformin", batch: "GM-B360", rack: "C1", expiry: "2026-12-08", stock: 0, mrp: 165.0, ptr: 120.0, marginPct: 27 },
+        { id: "i7a", code: "", brand: "Gluconorm-G2", salt: "Glimepiride + Metformin", batch: "GM-GN2", rack: "C2", expiry: "2027-01-10", stock: 40, mrp: 158.0, ptr: 115.0, marginPct: 27 },
+        { id: "i8", code: "", brand: "Allegra 120", salt: "Fexofenadine 120mg", batch: "GM-B395", rack: "D1", expiry: "2027-02-10", stock: 20, mrp: 218.0, ptr: 160.0, marginPct: 26 },
+        { id: "i9", code: "", brand: "Shelcal 500", salt: "Calcium + Vitamin D3", batch: "GM-B388", rack: "D2", expiry: "2026-12-12", stock: 35, mrp: 132.0, ptr: 96.0, marginPct: 27 },
+        { id: "i10", code: "", brand: "Ecosprin 75", salt: "Aspirin 75mg", batch: "GM-B370", rack: "E1", expiry: "2026-12-15", stock: 60, mrp: 6.5, ptr: 4.8, marginPct: 26 },
+      ]),
       bills: makeSeedBills(30, "GM"),
       pendingQueue: [],
       refills: [
@@ -194,16 +205,16 @@ function buildDefaultDatasets(): Record<StoreId, StoreDataset> {
       importStaging: [],
     },
     "regal-medical": {
-      inventory: [
-        { id: "i1", brand: "Dolo 650mg", salt: "Paracetamol 650mg", batch: "RM-B401", rack: "A1", expiry: "2026-12-10", stock: 80, mrp: 30.5, ptr: 22.0, marginPct: 28 },
-        { id: "i2", brand: "Pan-D", salt: "Pantoprazole + Domperidone", batch: "RM-B389", rack: "A2", expiry: "2026-10-15", stock: 60, mrp: 154.0, ptr: 112.0, marginPct: 27 },
-        { id: "i3", brand: "Telma 40", salt: "Telmisartan 40mg", batch: "RM-B377", rack: "B1", expiry: "2027-01-20", stock: 50, mrp: 190.0, ptr: 138.0, marginPct: 27 },
-        { id: "i8", brand: "Allegra 120", salt: "Fexofenadine 120mg", batch: "RM-B395", rack: "C2", expiry: "2027-02-10", stock: 0, mrp: 218.0, ptr: 160.0, marginPct: 26 },
-        { id: "i8a", brand: "Fexova 120", salt: "Fexofenadine 120mg", batch: "RM-FX120", rack: "C3", expiry: "2027-03-15", stock: 55, mrp: 195.0, ptr: 142.0, marginPct: 27 },
-        { id: "i7", brand: "Glycomet-GP 2", salt: "Glimepiride + Metformin", batch: "RM-B360", rack: "D1", expiry: "2026-12-08", stock: 45, mrp: 165.0, ptr: 120.0, marginPct: 27 },
-        { id: "i9", brand: "Shelcal 500", salt: "Calcium + Vitamin D3", batch: "RM-B388", rack: "D2", expiry: "2026-12-12", stock: 65, mrp: 132.0, ptr: 96.0, marginPct: 27 },
-        { id: "i10", brand: "Ecosprin 75", salt: "Aspirin 75mg", batch: "RM-B370", rack: "E1", expiry: "2026-12-15", stock: 70, mrp: 6.5, ptr: 4.8, marginPct: 26 },
-      ],
+      inventory: ensureCodes([
+        { id: "i1", code: "", brand: "Dolo 650mg", salt: "Paracetamol 650mg", batch: "RM-B401", rack: "A1", expiry: "2026-12-10", stock: 80, mrp: 30.5, ptr: 22.0, marginPct: 28 },
+        { id: "i2", code: "", brand: "Pan-D", salt: "Pantoprazole + Domperidone", batch: "RM-B389", rack: "A2", expiry: "2026-10-15", stock: 60, mrp: 154.0, ptr: 112.0, marginPct: 27 },
+        { id: "i3", code: "", brand: "Telma 40", salt: "Telmisartan 40mg", batch: "RM-B377", rack: "B1", expiry: "2027-01-20", stock: 50, mrp: 190.0, ptr: 138.0, marginPct: 27 },
+        { id: "i8", code: "", brand: "Allegra 120", salt: "Fexofenadine 120mg", batch: "RM-B395", rack: "C2", expiry: "2027-02-10", stock: 0, mrp: 218.0, ptr: 160.0, marginPct: 26 },
+        { id: "i8a", code: "", brand: "Fexova 120", salt: "Fexofenadine 120mg", batch: "RM-FX120", rack: "C3", expiry: "2027-03-15", stock: 55, mrp: 195.0, ptr: 142.0, marginPct: 27 },
+        { id: "i7", code: "", brand: "Glycomet-GP 2", salt: "Glimepiride + Metformin", batch: "RM-B360", rack: "D1", expiry: "2026-12-08", stock: 45, mrp: 165.0, ptr: 120.0, marginPct: 27 },
+        { id: "i9", code: "", brand: "Shelcal 500", salt: "Calcium + Vitamin D3", batch: "RM-B388", rack: "D2", expiry: "2026-12-12", stock: 65, mrp: 132.0, ptr: 96.0, marginPct: 27 },
+        { id: "i10", code: "", brand: "Ecosprin 75", salt: "Aspirin 75mg", batch: "RM-B370", rack: "E1", expiry: "2026-12-15", stock: 70, mrp: 6.5, ptr: 4.8, marginPct: 26 },
+      ]),
       bills: makeSeedBills(38, "RM"),
       pendingQueue: [],
       refills: [
@@ -223,15 +234,15 @@ function buildDefaultDatasets(): Record<StoreId, StoreDataset> {
       importStaging: [],
     },
     "golden-chemist": {
-      inventory: [
-        { id: "i1", brand: "Dolo 650mg", salt: "Paracetamol 650mg", batch: "GC-B401", rack: "A1", expiry: "2026-12-10", stock: 40, mrp: 30.5, ptr: 22.0, marginPct: 28 },
-        { id: "i2", brand: "Pan-D", salt: "Pantoprazole + Domperidone", batch: "GC-B389", rack: "A2", expiry: "2026-10-15", stock: 25, mrp: 154.0, ptr: 112.0, marginPct: 27 },
-        { id: "i9", brand: "Shelcal 500", salt: "Calcium + Vitamin D3", batch: "GC-B388", rack: "C3", expiry: "2026-12-12", stock: 0, mrp: 132.0, ptr: 96.0, marginPct: 27 },
-        { id: "i9a", brand: "Gemcal", salt: "Calcium + Vitamin D3", batch: "GC-GMC", rack: "C4", expiry: "2027-02-01", stock: 35, mrp: 145.0, ptr: 105.0, marginPct: 27 },
-        { id: "i9b", brand: "Cipcal 500", salt: "Calcium + Vitamin D3", batch: "GC-CIP", rack: "C5", expiry: "2027-01-20", stock: 30, mrp: 128.0, ptr: 92.0, marginPct: 28 },
-        { id: "i10", brand: "Ecosprin 75", salt: "Aspirin 75mg", batch: "GC-B370", rack: "D1", expiry: "2026-12-15", stock: 55, mrp: 6.5, ptr: 4.8, marginPct: 26 },
-        { id: "i3", brand: "Telma 40", salt: "Telmisartan 40mg", batch: "GC-B377", rack: "B1", expiry: "2027-01-20", stock: 20, mrp: 190.0, ptr: 138.0, marginPct: 27 },
-      ],
+      inventory: ensureCodes([
+        { id: "i1", code: "", brand: "Dolo 650mg", salt: "Paracetamol 650mg", batch: "GC-B401", rack: "A1", expiry: "2026-12-10", stock: 40, mrp: 30.5, ptr: 22.0, marginPct: 28 },
+        { id: "i2", code: "", brand: "Pan-D", salt: "Pantoprazole + Domperidone", batch: "GC-B389", rack: "A2", expiry: "2026-10-15", stock: 25, mrp: 154.0, ptr: 112.0, marginPct: 27 },
+        { id: "i9", code: "", brand: "Shelcal 500", salt: "Calcium + Vitamin D3", batch: "GC-B388", rack: "C3", expiry: "2026-12-12", stock: 0, mrp: 132.0, ptr: 96.0, marginPct: 27 },
+        { id: "i9a", code: "", brand: "Gemcal", salt: "Calcium + Vitamin D3", batch: "GC-GMC", rack: "C4", expiry: "2027-02-01", stock: 35, mrp: 145.0, ptr: 105.0, marginPct: 27 },
+        { id: "i9b", code: "", brand: "Cipcal 500", salt: "Calcium + Vitamin D3", batch: "GC-CIP", rack: "C5", expiry: "2027-01-20", stock: 30, mrp: 128.0, ptr: 92.0, marginPct: 28 },
+        { id: "i10", code: "", brand: "Ecosprin 75", salt: "Aspirin 75mg", batch: "GC-B370", rack: "D1", expiry: "2026-12-15", stock: 55, mrp: 6.5, ptr: 4.8, marginPct: 26 },
+        { id: "i3", code: "", brand: "Telma 40", salt: "Telmisartan 40mg", batch: "GC-B377", rack: "B1", expiry: "2027-01-20", stock: 20, mrp: 190.0, ptr: 138.0, marginPct: 27 },
+      ]),
       bills: makeSeedBills(25, "GC"),
       pendingQueue: [],
       refills: [
@@ -276,7 +287,7 @@ type AppContextValue = {
   setImportStaging: (rows: ImportRow[]) => void;
   addBill: (bill: Bill) => void;
   addInventoryBatch: (items: InventoryItem[]) => void;
-  addInventoryItem: (item: Omit<InventoryItem, "id" | "ptr" | "marginPct"> & { ptr?: number; marginPct?: number }) => void;
+  addInventoryItem: (item: Omit<InventoryItem, "id" | "code" | "ptr" | "marginPct"> & { ptr?: number; marginPct?: number; code?: string }) => void;
   markRefillSent: (id: string) => void;
   updateDeliveryStatus: (id: string, status: Delivery["status"]) => void;
   recordCreditPayment: (id: string, amount: number) => void;
@@ -394,20 +405,36 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         }
         return { ...ds, inventory: inv, bills: [...ds.bills, bill] };
       }),
-    addInventoryBatch: (items) => updateDataset((ds) => ({ ...ds, inventory: [...ds.inventory, ...items] })),
+    addInventoryBatch: (items) =>
+      updateDataset((ds) => {
+        const seen = ds.inventory.map((i) => i.code).filter(Boolean);
+        const withCodes = items.map((it) => {
+          if (it.code && it.code.trim()) { seen.push(it.code); return it; }
+          const c = generateMedicineCode(it.brand || it.salt || "MED", seen);
+          seen.push(c);
+          return { ...it, code: c };
+        });
+        return { ...ds, inventory: [...ds.inventory, ...withCodes] };
+      }),
     addInventoryItem: (item) =>
-      updateDataset((ds) => ({
-        ...ds,
-        inventory: [
-          ...ds.inventory,
-          {
-            id: `m-${Date.now()}`,
-            ptr: item.ptr ?? Math.round(item.mrp * 0.72),
-            marginPct: item.marginPct ?? 28,
-            ...item,
-          },
-        ],
-      })),
+      updateDataset((ds) => {
+        const seen = ds.inventory.map((i) => i.code).filter(Boolean);
+        const { code: _omit, ...rest } = item as any;
+        const code = generateMedicineCode(item.brand || item.salt || "MED", seen);
+        return {
+          ...ds,
+          inventory: [
+            ...ds.inventory,
+            {
+              id: `m-${Date.now()}`,
+              code,
+              ptr: item.ptr ?? Math.round(item.mrp * 0.72),
+              marginPct: item.marginPct ?? 28,
+              ...rest,
+            },
+          ],
+        };
+      }),
     markRefillSent: (id) => updateDataset((ds) => ({ ...ds, refills: ds.refills.map((r) => (r.id === id ? { ...r, status: "Sent" } : r)) })),
     updateDeliveryStatus: (id, status) => updateDataset((ds) => ({ ...ds, deliveries: ds.deliveries.map((d) => (d.id === id ? { ...d, status } : d)) })),
     recordCreditPayment: (id, amount) =>

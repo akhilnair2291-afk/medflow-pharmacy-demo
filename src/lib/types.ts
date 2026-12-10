@@ -14,6 +14,7 @@ export type StoreId =
 
 export type InventoryItem = {
   id: string;
+  code: string;
   brand: string;
   salt: string;
   batch: string;
@@ -83,6 +84,7 @@ export type ImportRow = {
   ptr: number;
   mrp: number;
   marginPct: number;
+  code?: string;
 };
 
 export type StoreDataset = {
