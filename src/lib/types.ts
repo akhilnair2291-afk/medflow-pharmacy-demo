@@ -4,6 +4,14 @@ export type StoreProfile = {
   subtitle: string;
 };
 
+export type StoreId =
+  | "wellness-forever"
+  | "united-pharmacy"
+  | "zeno-health"
+  | "green-medical"
+  | "regal-medical"
+  | "golden-chemist";
+
 export type InventoryItem = {
   id: string;
   brand: string;
@@ -75,4 +83,14 @@ export type ImportRow = {
   ptr: number;
   mrp: number;
   marginPct: number;
+};
+
+export type StoreDataset = {
+  inventory: InventoryItem[];
+  bills: Bill[];
+  pendingQueue: Bill[];
+  refills: Refill[];
+  deliveries: Delivery[];
+  credit: CreditEntry[];
+  importStaging: ImportRow[];
 };

@@ -38,8 +38,8 @@ import type { Bill, BillLine, Delivery, InventoryItem, ImportRow } from "@/lib/t
 
 const fmtINR = (n: number) => `₹${n.toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
 
-function daysUntil(dateStr: string) {
-  const today = new Date();
+function daysUntil(dateStr: string, todayStr?: string) {
+  const today = todayStr ? new Date(todayStr + "T00:00:00") : new Date();
   const d = new Date(dateStr + "T00:00:00");
   const diff = Math.ceil((d.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
   return diff;
@@ -152,7 +152,7 @@ export default function HomePage() {
     return app.bills.filter((b) => b.createdAt.slice(0, 10) === todayStr);
   }, [app.bills, mounted, todayStr]);
 
-  type StoreProfileKey = "wf-mulund" | "united" | "green-colony";
+  type StoreProfileKey = "wellness-forever" | "united-pharmacy" | "zeno-health" | "green-medical" | "regal-medical" | "golden-chemist";
   const storeProfilesConfig: Record<StoreProfileKey, {
     revenueBase: number;
     revenueNote: string;
@@ -162,7 +162,7 @@ export default function HomePage() {
     salesMix: { name: string; value: number; color: string }[];
     payMix: { name: string; value: number; color: string }[];
   }> = {
-    "wf-mulund": {
+    "wellness-forever": {
       revenueBase: 68450,
       revenueNote: "+18.4% vs yesterday",
       billsBase: 312,
@@ -194,7 +194,7 @@ export default function HomePage() {
         { name: "Credit", value: 8, color: "#f43f5e" },
       ],
     },
-    united: {
+    "united-pharmacy": {
       revenueBase: 48920,
       revenueNote: "+14.2% vs yesterday",
       billsBase: 184,
@@ -224,7 +224,36 @@ export default function HomePage() {
         { name: "Credit", value: 12, color: "#f43f5e" },
       ],
     },
-    "green-colony": {
+    "zeno-health": {
+      revenueBase: 39600,
+      revenueNote: "+12.1% vs yesterday",
+      billsBase: 220,
+      billsNote: "Avg checkout: 21 sec • Peak: 10 AM–1 PM, 6–8 PM",
+      hourly: [
+        { hour: "8 AM", today: 18, yesterday: 15 },
+        { hour: "9 AM", today: 26, yesterday: 22 },
+        { hour: "10 AM", today: 38, yesterday: 32 },
+        { hour: "11 AM", today: 44, yesterday: 38 },
+        { hour: "12 PM", today: 40, yesterday: 35 },
+        { hour: "1 PM", today: 28, yesterday: 24 },
+        { hour: "4 PM", today: 22, yesterday: 18 },
+        { hour: "5 PM", today: 30, yesterday: 26 },
+        { hour: "6 PM", today: 42, yesterday: 36 },
+        { hour: "7 PM", today: 46, yesterday: 40 },
+        { hour: "8 PM", today: 38, yesterday: 34 },
+      ],
+      salesMix: [
+        { name: "Chronic", value: 58, color: "#3b82f6" },
+        { name: "Acute/OTC", value: 28, color: "#06b6d4" },
+        { name: "Wellness", value: 14, color: "#f59e0b" },
+      ],
+      payMix: [
+        { name: "UPI", value: 62, color: "#3b82f6" },
+        { name: "Cash", value: 26, color: "#64748b" },
+        { name: "Credit", value: 12, color: "#f43f5e" },
+      ],
+    },
+    "green-medical": {
       revenueBase: 21340,
       revenueNote: "+9.6% vs yesterday",
       billsBase: 96,
@@ -254,8 +283,68 @@ export default function HomePage() {
         { name: "Credit", value: 18, color: "#f43f5e" },
       ],
     },
+    "regal-medical": {
+      revenueBase: 34180,
+      revenueNote: "+11.0% vs yesterday",
+      billsBase: 155,
+      billsNote: "Avg checkout: 23 sec • Peak: 11 AM–2 PM, 7–9 PM",
+      hourly: [
+        { hour: "8 AM", today: 8, yesterday: 6 },
+        { hour: "9 AM", today: 14, yesterday: 12 },
+        { hour: "10 AM", today: 20, yesterday: 18 },
+        { hour: "11 AM", today: 28, yesterday: 24 },
+        { hour: "12 PM", today: 30, yesterday: 26 },
+        { hour: "1 PM", today: 26, yesterday: 22 },
+        { hour: "2 PM", today: 18, yesterday: 16 },
+        { hour: "5 PM", today: 16, yesterday: 14 },
+        { hour: "6 PM", today: 22, yesterday: 18 },
+        { hour: "7 PM", today: 28, yesterday: 24 },
+        { hour: "8 PM", today: 30, yesterday: 26 },
+        { hour: "9 PM", today: 20, yesterday: 18 },
+      ],
+      salesMix: [
+        { name: "Acute/OTC", value: 44, color: "#3b82f6" },
+        { name: "Chronic", value: 40, color: "#06b6d4" },
+        { name: "Wellness", value: 16, color: "#f59e0b" },
+      ],
+      payMix: [
+        { name: "UPI", value: 56, color: "#3b82f6" },
+        { name: "Cash", value: 32, color: "#64748b" },
+        { name: "Credit", value: 12, color: "#f43f5e" },
+      ],
+    },
+    "golden-chemist": {
+      revenueBase: 18750,
+      revenueNote: "+7.8% vs yesterday",
+      billsBase: 88,
+      billsNote: "Avg checkout: 28 sec • Peak: 6–9 PM",
+      hourly: [
+        { hour: "8 AM", today: 4, yesterday: 4 },
+        { hour: "9 AM", today: 8, yesterday: 6 },
+        { hour: "10 AM", today: 10, yesterday: 8 },
+        { hour: "11 AM", today: 12, yesterday: 10 },
+        { hour: "12 PM", today: 10, yesterday: 8 },
+        { hour: "1 PM", today: 6, yesterday: 5 },
+        { hour: "4 PM", today: 6, yesterday: 5 },
+        { hour: "5 PM", today: 10, yesterday: 8 },
+        { hour: "6 PM", today: 14, yesterday: 12 },
+        { hour: "7 PM", today: 18, yesterday: 15 },
+        { hour: "8 PM", today: 16, yesterday: 14 },
+        { hour: "9 PM", today: 10, yesterday: 8 },
+      ],
+      salesMix: [
+        { name: "Chronic", value: 48, color: "#3b82f6" },
+        { name: "Acute/OTC", value: 38, color: "#06b6d4" },
+        { name: "Wellness", value: 14, color: "#f59e0b" },
+      ],
+      payMix: [
+        { name: "UPI", value: 40, color: "#3b82f6" },
+        { name: "Cash", value: 42, color: "#64748b" },
+        { name: "Credit", value: 18, color: "#f43f5e" },
+      ],
+    },
   };
-  const storeKey = (app.selectedStoreId as StoreProfileKey) in storeProfilesConfig ? (app.selectedStoreId as StoreProfileKey) : "united";
+  const storeKey = (app.selectedStoreId as StoreProfileKey) in storeProfilesConfig ? (app.selectedStoreId as StoreProfileKey) : "united-pharmacy";
   const profileCfg = storeProfilesConfig[storeKey];
   const revenueToday = mounted ? profileCfg.revenueBase + todayBills.reduce((s, b) => s + b.total, 0) : profileCfg.revenueBase;
   const billsCountToday = mounted
@@ -279,7 +368,7 @@ export default function HomePage() {
   const criticalExpiries = useMemo(() => {
     if (!mounted) return [];
     return app.inventory
-      .map((it) => ({ ...it, d: daysUntil(it.expiry) }))
+      .map((it) => ({ ...it, d: daysUntil(it.expiry, todayStr) }))
       .filter((it) => it.d >= 0 && it.d <= 30);
   }, [app.inventory, mounted]);
   const criticalValueAtRisk = useMemo(() => criticalExpiries.reduce((s, it) => s + it.stock * it.mrp, 0), [criticalExpiries]);
@@ -373,9 +462,11 @@ export default function HomePage() {
 
   const completeBill = () => {
     if (posCart.length === 0) return;
+    const now = new Date();
+    const createdAt = mounted ? new Date().toISOString() : `${todayStr}T${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}:${String(now.getSeconds()).padStart(2,"0")}.000Z`;
     const bill: Bill = {
-      id: `BILL-${Date.now()}`,
-      createdAt: new Date().toISOString(),
+      id: `BILL-${mounted ? Date.now() : Date.now()}`,
+      createdAt,
       lines: posCart,
       subtotal: cartSubtotal,
       gstTotal,
@@ -636,7 +727,7 @@ export default function HomePage() {
                       {posResults.map((it) => {
                         const inCart = cartQtyByItemId.get(it.id) ?? 0;
                         const available = it.stock - inCart;
-                        const d = daysUntil(it.expiry);
+                        const d = daysUntil(it.expiry, todayStr);
                         const fefoSoon = d <= 30;
                         return (
                           <div key={it.id} className={cn("rounded-md border p-3 bg-[var(--bg-canvas)]", available <= 0 ? "opacity-60 border-[var(--border-hairline)]" : "border-[var(--border-hairline)]")}> 
@@ -867,7 +958,7 @@ export default function HomePage() {
                     </thead>
                     <tbody>
                       {filteredInventory.map((it) => {
-                        const d = daysUntil(it.expiry);
+                        const d = daysUntil(it.expiry, todayStr);
                         const expBadge = d <= 7 ? "border-rose-300/40 text-rose-600 dark:text-rose-300" : d <= 30 ? "border-amber-300/40 text-amber-600 dark:text-amber-300" : "border-slate-400/40 text-slate-600 dark:text-slate-300";
                         return (
                           <tr key={it.id} className="border-b border-[var(--border-hairline)]">

@@ -51,7 +51,7 @@ export default function TopBar() {
             <ChevronDown className="h-4 w-4 text-[var(--text-secondary)] shrink-0" />
           </button>
           {storeOpen && (
-            <div className="absolute z-[100] mt-2 w-[340px] rounded-md border border-slate-200 dark:border-white/15 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl shadow-2xl overflow-hidden">
+            <div className="absolute z-[100] mt-2 w-[min(340px,calc(100vw-2rem))] max-h-[70vh] overflow-y-auto rounded-md border border-slate-200 dark:border-white/15 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl shadow-2xl">
               {storeProfiles.map((sp) => (
                 <button
                   key={sp.id}
