@@ -49,6 +49,7 @@ export type Bill = {
   total: number;
   paymentMode: "UPI" | "Cash" | "Credit";
   customerName?: string;
+  doctorName?: string;
 };
 
 export type Refill = {

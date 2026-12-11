@@ -111,6 +111,7 @@ export default function HomePage() {
   const [posCart, setPosCart] = useState<BillLine[]>([]);
   const [paymentMode, setPaymentMode] = useState<"UPI" | "Cash" | "Credit">("UPI");
   const [customerName, setCustomerName] = useState("");
+  const [doctorName, setDoctorName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [showReceipt, setShowReceipt] = useState<Bill | null>(null);
   const [scheduleRefill, setScheduleRefill] = useState(true);
@@ -472,6 +473,7 @@ export default function HomePage() {
     if (posCart.length === 0) return;
     const now = new Date();
     const createdAt = mounted ? new Date().toISOString() : `${todayStr}T${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}:${String(now.getSeconds()).padStart(2,"0")}.000Z`;
+    const doc = doctorName.trim();
     const bill: Bill = {
       id: `BILL-${mounted ? Date.now() : Date.now()}`,
       createdAt,
@@ -481,19 +483,23 @@ export default function HomePage() {
       total: cartTotal,
       paymentMode,
       customerName: customerName.trim() || undefined,
+      doctorName: doc || undefined,
     };
     app.addBill(bill);
     const phone = posCustomerPhone.trim();
-    setShowReceipt({ ...bill, customerName: customerName.trim() || (phone ? `+91 ${phone}` : undefined) } as Bill);
-    (setShowReceipt as any)((b: any) => ({ ...b, __phone: phone ? `+91 ${phone}` : "" }));
+    setShowReceipt({ ...bill, customerName: customerName.trim() || (phone ? `+91 ${phone}` : undefined), doctorName: doc || "Self / OTC" } as Bill);
     setPosCart([]);
     setCustomerName("");
+    setDoctorName("");
+    setCustomerPhone("");
     setPosCustomerPhone("");
+    setShowMobileBill(false);
   };
 
   const resetCart = () => {
     setPosCart([]);
     setCustomerName("");
+    setDoctorName("");
     setCustomerPhone("");
     setPosCustomerPhone("");
   };
@@ -982,13 +988,33 @@ export default function HomePage() {
                       <div className="flex justify-between font-semibold"><span className="text-[var(--text-primary)]">Total</span><span className="tabular-nums text-[var(--text-primary)]">{fmtINR(cartTotal)}</span></div>
                     </div>
 
-                    <div className="mt-4 space-y-2">
-                      <label className="text-[11px] text-[var(--text-secondary)]">Customer (optional)</label>
-                      <input value={customerName} onChange={(e) => setCustomerName(e.target.value)} className="w-full px-3 py-2 rounded-md border border-[var(--border-hairline)] bg-transparent text-[var(--text-primary)]" placeholder="Walk-in / Name" />
-                      <label className="text-[11px] text-[var(--text-secondary)]">Customer WhatsApp Number</label>
-                      <div className="flex">
-                        <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-[var(--border-hairline)] bg-white/5 text-[var(--text-secondary)] text-sm">+91</span>
-                        <input value={posCustomerPhone} onChange={(e) => setPosCustomerPhone(e.target.value)} className="w-full px-3 py-2 rounded-r-md border border-[var(--border-hairline)] bg-transparent text-[var(--text-primary)]" placeholder="9xxxxxxxxx" />
+                    <div className="mt-4 space-y-2.5">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                          <label className="text-[11px] text-[var(--text-secondary)]">Customer (optional)</label>
+                          <input value={customerName} onChange={(e) => setCustomerName(e.target.value)} className="mt-1 w-full px-3 py-2 rounded-md border border-[var(--border-hairline)] bg-transparent text-[var(--text-primary)]" placeholder="Walk-in / Name" />
+                        </div>
+                        <div>
+                          <label className="text-[11px] text-[var(--text-secondary)]">Dr. Name (Prescriber)</label>
+                          <input list="doctor-suggestions-mobile" value={doctorName} onChange={(e) => setDoctorName(e.target.value)} className="mt-1 w-full px-3 py-2 rounded-md border border-[var(--border-hairline)] bg-transparent text-[var(--text-primary)]" placeholder="e.g., Dr. Deshmukh / OTC" />
+                        </div>
+                      </div>
+                      <datalist id="doctor-suggestions-mobile">
+                        <option value="Dr. Sharma" />
+                        <option value="Dr. Kulkarni" />
+                        <option value="Dr. Mehta" />
+                      </datalist>
+                      <div className="flex flex-wrap gap-1.5">
+                        {["Dr. Sharma","Dr. Kulkarni","Dr. Mehta"].map((d) => (
+                          <button key={d} type="button" onClick={() => setDoctorName(d)} className="px-2 py-1 rounded-full border border-blue-500/30 bg-blue-500/10 text-blue-600 dark:text-blue-400 text-[10px]">{d}</button>
+                        ))}
+                      </div>
+                      <div>
+                        <label className="text-[11px] text-[var(--text-secondary)]">Customer WhatsApp Number</label>
+                        <div className="mt-1 flex">
+                          <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-[var(--border-hairline)] bg-white/5 text-[var(--text-secondary)] text-sm">+91</span>
+                          <input value={posCustomerPhone} onChange={(e) => setPosCustomerPhone(e.target.value)} className="w-full px-3 py-2 rounded-r-md border border-[var(--border-hairline)] bg-transparent text-[var(--text-primary)]" placeholder="9xxxxxxxxx" />
+                        </div>
                       </div>
                     </div>
 
@@ -1071,13 +1097,33 @@ export default function HomePage() {
                       <div className="flex justify-between"><span className="text-[var(--text-secondary)]">GST</span><span className="tabular-nums text-[var(--text-primary)]">{fmtINR(gstTotal)}</span></div>
                       <div className="flex justify-between font-semibold"><span className="text-[var(--text-primary)]">Total</span><span className="tabular-nums text-[var(--text-primary)]">{fmtINR(cartTotal)}</span></div>
                     </div>
-                    <div className="mt-4 space-y-2">
-                      <label className="text-[11px] text-[var(--text-secondary)]">Customer (optional)</label>
-                      <input value={customerName} onChange={(e) => setCustomerName(e.target.value)} className="w-full px-3 py-2 rounded-md border border-[var(--border-hairline)] bg-transparent text-[var(--text-primary)]" placeholder="Walk-in / Name" />
-                      <label className="text-[11px] text-[var(--text-secondary)]">+91 WhatsApp</label>
-                      <div className="flex">
-                        <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-[var(--border-hairline)] bg-white/5 text-[var(--text-secondary)] text-sm">+91</span>
-                        <input value={posCustomerPhone} onChange={(e) => setPosCustomerPhone(e.target.value)} className="w-full px-3 py-2 rounded-r-md border border-[var(--border-hairline)] bg-transparent text-[var(--text-primary)]" placeholder="9xxxxxxxxx" />
+                    <div className="mt-4 space-y-2.5">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                          <label className="text-[11px] text-[var(--text-secondary)]">Customer (optional)</label>
+                          <input value={customerName} onChange={(e) => setCustomerName(e.target.value)} className="mt-1 w-full px-3 py-2 rounded-md border border-[var(--border-hairline)] bg-transparent text-[var(--text-primary)]" placeholder="Walk-in / Name" />
+                        </div>
+                        <div>
+                          <label className="text-[11px] text-[var(--text-secondary)]">Dr. Name (Prescriber)</label>
+                          <input list="doctor-suggestions" value={doctorName} onChange={(e) => setDoctorName(e.target.value)} className="mt-1 w-full px-3 py-2 rounded-md border border-[var(--border-hairline)] bg-transparent text-[var(--text-primary)]" placeholder="e.g., Dr. Deshmukh / OTC" />
+                        </div>
+                      </div>
+                      <datalist id="doctor-suggestions">
+                        <option value="Dr. Sharma" />
+                        <option value="Dr. Kulkarni" />
+                        <option value="Dr. Mehta" />
+                      </datalist>
+                      <div className="flex flex-wrap gap-1.5">
+                        {["Dr. Sharma","Dr. Kulkarni","Dr. Mehta"].map((d) => (
+                          <button key={d} type="button" onClick={() => setDoctorName(d)} className="px-2 py-1 rounded-full border border-blue-500/30 bg-blue-500/10 text-blue-600 dark:text-blue-400 text-[10px]">{d}</button>
+                        ))}
+                      </div>
+                      <div>
+                        <label className="text-[11px] text-[var(--text-secondary)]">+91 WhatsApp</label>
+                        <div className="mt-1 flex">
+                          <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-[var(--border-hairline)] bg-white/5 text-[var(--text-secondary)] text-sm">+91</span>
+                          <input value={posCustomerPhone} onChange={(e) => setPosCustomerPhone(e.target.value)} className="w-full px-3 py-2 rounded-r-md border border-[var(--border-hairline)] bg-transparent text-[var(--text-primary)]" placeholder="9xxxxxxxxx" />
+                        </div>
                       </div>
                     </div>
                     <div className="mt-4">
@@ -1299,6 +1345,7 @@ export default function HomePage() {
                 <div>Bill ID: <span className="tabular-nums">{showReceipt.id}</span></div>
                 <div>Date: <span className="tabular-nums">{new Date(showReceipt.createdAt).toLocaleString()}</span></div>
                 <div>Payment: {showReceipt.paymentMode}</div>
+                <div>Prescribed By: <span className="text-[var(--text-primary)]">{showReceipt.doctorName || "Self / OTC"}</span></div>
                 <div>Sending to: <span className="tabular-nums">{customerPhone ? `+91 ${customerPhone}` : (showReceipt.customerName || "Walk-in Customer")}</span></div>
               </div>
               <div className="mt-3 border-t border-[var(--border-hairline)] pt-3 space-y-1 text-sm">{showReceipt.lines.map((l) => (<div key={l.itemId} className="flex justify-between"><span className="text-[var(--text-secondary)]">{l.brand} × {l.qty}</span><span className="tabular-nums text-[var(--text-primary)]">{fmtINR(l.lineTotal)}</span></div>))}</div>

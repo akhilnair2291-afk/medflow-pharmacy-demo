@@ -400,10 +400,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           if (!line) return it;
           return { ...it, stock: Math.max(0, it.stock - line.qty) };
         });
+        const normalized = { ...bill, doctorName: (bill.doctorName && bill.doctorName.trim()) ? bill.doctorName.trim() : "Self / OTC" };
         if (!state.isOnline) {
-          return { ...ds, inventory: inv, pendingQueue: [...ds.pendingQueue, bill] };
+          return { ...ds, inventory: inv, pendingQueue: [...ds.pendingQueue, normalized] };
         }
-        return { ...ds, inventory: inv, bills: [...ds.bills, bill] };
+        return { ...ds, inventory: inv, bills: [...ds.bills, normalized] };
       }),
     addInventoryBatch: (items) =>
       updateDataset((ds) => {
